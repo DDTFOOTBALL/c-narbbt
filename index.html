@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Çizim Atölyem — Adım Adım Çizim Öğren</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #faf8f5;
+      color: #1e1b4b;
+    }
+    .paper-texture {
+      background-color: #ffffff;
+      background-image: radial-gradient(#e5e7eb 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+    canvas#drawCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-indigo-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandBtn" class="flex items-center gap-2.5 text-left focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="pencil-ruler" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-indigo-950 block leading-none">Çizim Atölyem</span>
+          <span class="text-[11px] font-medium text-indigo-500">Adım Adım Çizim Koçu</span>
+        </div>
+      </button>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2">
+        <button data-nav="courses" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+          <span>Dersler</span>
+        </button>
+        <button data-nav="studio" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100">
+          <i data-lucide="pen-tool" class="w-4 h-4"></i>
+          <span>Stüdyo</span>
+        </button>
+        <button data-nav="journal" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Günlüğüm</span>
+          <span id="journalCountBadge" class="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-100 text-indigo-700 font-bold">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- VIEW 1: COURSES / LEARNING PATH -->
+    <section id="view-courses" class="space-y-6">
+      <!-- Hero & Progress Banner -->
+      <div class="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 text-white p-6 sm:p-8 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-xl">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Kişisel Çizim Yolculuğun</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Bugün ne çizmek istersin?</h1>
+          <p class="text-indigo-100 text-sm sm:text-base">Temel geometrik şekillerle başla, adım adım ilerle ve kendi yaratıcı dokunuşlarını ekle. İster ekranda çiz, ister gerçek kağıtta!</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4 min-w-[220px] space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-100">
+            <span>İlerleme Durumu</span>
+            <span id="progressText">0 / 50 Ders</span>
+          </div>
+          <div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-xs text-indigo-100 pt-1">İlk dersini seçip hemen çizmeye başla.</p>
+        </div>
+      </div>
+
+      <!-- Category Filter & Search -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2" id="categoryFilters">
+          <button data-cat="Tümü" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-indigo-600 text-white shadow-sm transition">Tümü</button>
+          <button data-cat="Hayvanlar" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Hayvanlar</button>
+          <button data-cat="Doğa" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Doğa</button>
+          <button data-cat="Yiyecekler" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Yiyecekler</button>
+          <button data-cat="Eşyalar" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Eşyalar</button>
+          <button data-cat="Uzay & Taşıt" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Uzay &amp; Taşıt</button>
+          <button data-cat="Gölgelendirme" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">Gölgelendirme</button>
+        </div>
+        <div class="relative w-full lg:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="lessonSearchInput" type="text" placeholder="50 ders içinde ara..." class="w-full pl-9 pr-3 py-1.5 rounded-full text-sm bg-white border border-slate-200 focus:outline-none focus:border-indigo-400" />
+        </div>
+      </div>
+
+      <!-- Course Grid -->
+      <div id="courseGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+    </section>
+
+    <!-- VIEW 2: DRAWING STUDIO -->
+    <section id="view-studio" class="hidden space-y-5">
+      <!-- Studio Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-indigo-100 shadow-sm">
+        <div class="flex items-center gap-3">
+          <button id="backToCoursesBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Derslere Dön">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="studioLessonTitle" class="font-bold text-base sm:text-lg text-indigo-950">Ders Başlığı</h2>
+              <span id="studioLevelBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700">Başlangıç</span>
+            </div>
+            <p id="studioStepCounter" class="text-xs text-slate-500 font-medium">Adım 1 / 6</p>
+          </div>
+        </div>
+
+        <!-- Mode Toggle: Digital Canvas vs Real Paper -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+          <button id="modeDigitalBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            <span>Ekranda Çiz</span>
+          </button>
+          <button id="modePaperBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Kağıt Modu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Studio Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Panel: Step Guide & Creative Choice -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-4 space-y-4">
+            <!-- Step Progress Dots -->
+            <div id="stepDots" class="flex items-center gap-1.5"></div>
+
+            <!-- Vector Preview of Current Step -->
+            <div class="relative rounded-xl bg-amber-50/60 border border-amber-100 aspect-[4/3] flex items-center justify-center overflow-hidden p-3">
+              <svg id="stepGuideSvg" viewBox="0 0 400 300" class="w-full h-full"></svg>
+              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-indigo-700 shadow-sm">
+                Örnek Rehber
+              </span>
+            </div>
+
+            <!-- Step Instructions -->
+            <div class="space-y-2">
+              <h3 id="stepTitle" class="font-bold text-base text-indigo-950">Adım Başlığı</h3>
+              <p id="stepDesc" class="text-sm text-slate-600 leading-relaxed">Açıklama...</p>
+              <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-100 flex items-start gap-2.5">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                <p id="stepTip" class="text-xs text-indigo-900 font-medium leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- Creative Choice Selector (Shown on creative step) -->
+            <div id="creativeChoiceBox" class="hidden space-y-2 pt-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-violet-700 flex items-center gap-1.5">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                <span>Yaratıcı Seçimini Yap</span>
+              </p>
+              <div id="creativeChoiceOptions" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- Step Navigation Buttons -->
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button id="prevStepBtn" class="px-3.5 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                <span>Geri</span>
+              </button>
+              <button id="nextStepBtn" class="flex-1 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                <span>Sonraki Adım</span>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Interactive Canvas OR Paper Mode -->
+        <div class="lg:col-span-8 space-y-4">
+          <!-- DIGITAL CANVAS PANEL -->
+          <div id="digitalPanel" class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-3 sm:p-4 space-y-3">
+            <!-- Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <!-- Brushes -->
+              <div class="flex items-center gap-1.5">
+                <button data-tool="pencil" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white flex items-center gap-1.5 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>Kalem</span>
+                </button>
+                <button data-tool="shade" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition">
+                  <i data-lucide="brush" class="w-3.5 h-3.5"></i>
+                  <span>Gölge</span>
+                </button>
+                <button data-tool="eraser" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition">
+                  <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                  <span>Silgi</span>
+                </button>
+              </div>
+
+              <!-- Colors & Size -->
+              <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-1" id="colorSwatches">
+                  <button data-color="#1e293b" class="color-btn w-6 h-6 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-indigo-500 transition" title="Koyu Grafit"></button>
+                  <button data-color="#64748b" class="color-btn w-6 h-6 rounded-full bg-slate-500 transition" title="Açık Kurşun"></button>
+                  <button data-color="#4f46e5" class="color-btn w-6 h-6 rounded-full bg-indigo-600 transition" title="İndigo"></button>
+                  <button data-color="#d97706" class="color-btn w-6 h-6 rounded-full bg-amber-600 transition" title="Sıcak Kahve"></button>
+                </div>
+                <div class="flex items-center gap-1.5 pl-2 border-l border-slate-200">
+                  <span class="text-[11px] font-medium text-slate-500">Boyut</span>
+                  <input id="brushSize" type="range" min="1" max="24" value="3" class="w-20 accent-indigo-600" />
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="flex items-center gap-1.5">
+                <button id="toggleGhostBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 flex items-center gap-1 transition" title="Silik kılavuz çizgilerini aç/kapat">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <span>Kılavuz: Açık</span>
+                </button>
+                <button id="undoBtn" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Geri Al">
+                  <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
+                <button id="clearBtn" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-700 transition" title="Tuvali Temizle">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Canvas Container with Optional Ghost Trace SVG -->
+            <div class="relative w-full aspect-[4/3] rounded-xl border border-slate-200 overflow-hidden paper-texture shadow-inner">
+              <svg id="ghostGuideSvg" viewBox="0 0 400 300" class="absolute inset-0 w-full h-full pointer-events-none opacity-20 transition-opacity duration-200"></svg>
+              <canvas id="drawCanvas" class="relative z-10 w-full h-full block"></canvas>
+            </div>
+
+            <!-- Save / Finish Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p class="text-xs text-slate-500">İpucu: Kılavuzu kapatıp serbest çizim de yapabilirsin.</p>
+              <div class="flex items-center gap-2">
+                <button id="downloadPngBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>PNG İndir</span>
+                </button>
+                <button id="saveToJournalBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5">
+                  <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
+                  <span>Günlüğe Kaydet &amp; Tamamla</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAPER MODE PANEL -->
+          <div id="paperPanel" class="hidden bg-white rounded-2xl border border-indigo-100 shadow-sm p-5 sm:p-6 space-y-5">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <i data-lucide="file-image" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-base text-indigo-950">Gerçek Kağıt Modu</h3>
+                <p class="text-sm text-slate-600">Sol taraftaki adımları takip ederek gerçek kağıdına kurşun kalemle çiz. Bitirdiğinde fotoğrafını yükle, çizimini inceleyip günlüğüne ekleyelim.</p>
+              </div>
+            </div>
+
+            <label class="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 rounded-2xl p-6 text-center cursor-pointer bg-indigo-50/30 transition">
+              <input id="paperUploadInput" type="file" accept="image/*" class="hidden" />
+              <div class="flex flex-col items-center gap-2">
+                <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500"></i>
+                <span class="text-sm font-semibold text-indigo-950">Kağıt Çiziminin Fotoğrafını Yükle</span>
+                <span class="text-xs text-slate-500">JPG, PNG veya telefon kamerası fotoğrafı</span>
+              </div>
+            </label>
+
+            <div id="paperFeedbackArea" class="hidden space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <img id="paperPreviewImg" alt="Yüklenen kağıt çizimi" class="w-full rounded-xl border border-slate-200 object-contain max-h-56 bg-slate-50" />
+                <div class="space-y-3">
+                  <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Çizim Analizi</span>
+                      <span id="paperScoreBadge" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold"></span>
+                    </div>
+                    <p id="paperFeedbackText" class="text-xs text-emerald-900 leading-relaxed"></p>
+                  </div>
+                  <button id="savePaperToJournalBtn" class="w-full px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+                    <span>Fotoğrafı Günlüğe Kaydet</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 3: JOURNAL / GALLERY -->
+    <section id="view-journal" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-indigo-950">Çizim Günlüğüm</h2>
+          <p class="text-sm text-slate-600">Tamamladığın dersler ve kendi çizimlerin burada saklanır.</p>
+        </div>
+        <button id="goDrawBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Yeni Çizim Yap</span>
+        </button>
+      </div>
+
+      <div id="journalEmptyState" class="bg-white rounded-2xl border border-indigo-100 p-10 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+          <i data-lucide="image" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-bold text-lg text-indigo-950">Günlüğün henüz boş</h3>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">Bir ders seçip çizimini tamamladığında "Günlüğe Kaydet" butonuna basarak eserlerini burada biriktirebilirsin.</p>
+      </div>
+
+      <div id="journalGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-indigo-950 text-white text-sm font-medium shadow-xl transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">Kaydedildi!</span>
+  </div>
+
+  <!-- Journal Lightbox Modal -->
+  <div id="journalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="font-bold text-base text-indigo-950"></h3>
+          <p id="modalDate" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-50 flex items-center justify-center">
+        <img id="modalImg" alt="Çizim önizlemesi" class="max-h-[65vh] rounded-xl border border-slate-200 bg-white" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. LESSON DATA (SVG Step-by-Step Vector Guides)
+    // =========================================================
+    const LESSONS = [
+      {
+        id: 'squirrel',
+        title: 'Meraklı Sincap',
+        category: 'Hayvanlar',
+        level: 'Başlangıç',
+        duration: '6 Adım',
+        accent: 'from-amber-400 to-orange-500',
+        description: 'Basit dairelerle başla, kabarık kuyruk ekle ve sincabına yaratıcı bir aksesuar seç.',
+        steps: [
+          {
+            title: '1. Temel Kafa ve Gövde Şekilleri',
+            desc: 'Önce oranları oturtmak için hafif bastırarak bir kafa dairesi ve altına armut biçiminde gövde ovali çiz.',
+            tip: 'Kalemi çok bastırma; bu kılavuz çizgileri daha sonra sileceğiz veya üzerinden geçeceğiz.',
+            svg: `
+              <circle cx="180" cy="115" r="42" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+              <ellipse cx="195" cy="200" rx="46" ry="56" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+            `
+          },
+          {
+            title: '2. Kulaklar, Burun ve Göz',
+            desc: 'Kafanın üstüne iki üçgenimsi kulak, öne doğru küçük bir burun çıkıntısı ve parlak bir göz ekle.',
+            tip: 'Gözün içinde küçük bir beyaz nokta bırakmak karaktere hemen canlılık katar.',
+            svg: `
+              <circle cx="180" cy="115" r="42" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <ellipse cx="195" cy="200" rx="46" ry="56" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <path d="M158 80 Q155 50 172 72" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M185 75 Q195 45 204 78" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M150 92 C132 105 130 128 152 140" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="137" cy="113" r="4" fill="#1e293b"/>
+              <circle cx="163" cy="108" r="6" fill="#1e293b"/>
+              <circle cx="161" cy="106" r="2" fill="#ffffff"/>
+            `
+          },
+          {
+            title: '3. Patiler ve Duruş',
+            desc: 'Gövdenin ön kısmına minik ön patileri ve alt tarafa oturan arka bacağı çiz.',
+            tip: 'Ön patileri sanki bir şey tutuyormuş gibi hafifçe yukarı kıvır.',
+            svg: `
+              <path d="M158 80 Q155 50 172 72 M185 75 Q195 45 204 78" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M150 92 C132 105 130 128 152 140 C158 152 148 180 150 215 C152 245 180 256 215 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="137" cy="113" r="4" fill="#1e293b"/><circle cx="163" cy="108" r="6" fill="#1e293b"/><circle cx="161" cy="106" r="2" fill="#fff"/>
+              <path d="M152 175 Q125 182 132 194 Q146 196 156 188" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M175 235 Q150 245 142 254 L175 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            title: '4. Kabarık S-Şeklinde Kuyruk',
+            desc: 'Sırtından yukarı doğru kıvrılan büyük bir "S" harfi çizerek sincabın imzası olan kabarık kuyruğu oluştur.',
+            tip: 'Kuyruk ucunu tek bir düz çizgi yerine minik tüy tırtıklarıyla tamamlarsan daha doğal durur.',
+            svg: `
+              <path d="M158 80 Q155 50 172 72 M185 75 Q195 45 204 78" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M150 92 C132 105 130 128 152 140 C158 152 148 180 150 215 C152 245 180 256 215 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="137" cy="113" r="4" fill="#1e293b"/><circle cx="163" cy="108" r="6" fill="#1e293b"/><circle cx="161" cy="106" r="2" fill="#fff"/>
+              <path d="M152 175 Q125 182 132 194 Q146 196 156 188" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M175 235 Q150 245 142 254 L175 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M220 242 C285 245 315 170 285 115 C265 80 220 95 232 135 C240 160 265 165 245 205 C235 222 225 220 220 205" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            title: '5. Yaratıcı Seçim: Sincabına Karakter Kat',
+            desc: 'Şimdi çizimini kişiselleştirme zamanı! Aşağıdan sincabın için bir tema seç ve detayları çiz.',
+            tip: 'Kendi hayal gücünden başka detaylar (örneğin bir meşe palamudu) eklemekten çekinme!',
+            creativeChoices: [
+              {
+                id: 'beanie',
+                label: 'Kışlık Bere',
+                extraSvg: `
+                  <path d="M155 82 Q180 42 208 82 Z" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <circle cx="181" cy="52" r="7" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <rect x="108" y="190" width="24" height="26" rx="4" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <path d="M108 196 Q98 202 108 209" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                `
+              },
+              {
+                id: 'space',
+                label: 'Uzay Kaskı',
+                extraSvg: `
+                  <circle cx="176" cy="112" r="54" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <path d="M90 155 L112 135 L120 155 Z" fill="none" stroke="#4f46e5" stroke-width="2"/>
+                  <circle cx="95" cy="70" r="10" fill="none" stroke="#4f46e5" stroke-width="2"/>
+                `
+              },
+              {
+                id: 'acorn',
+                label: 'Palamut',
+                extraSvg: `
+                  <ellipse cx="122" cy="195" rx="12" ry="15" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <path d="M108 188 Q122 174 136 188 Z" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <line x1="122" y1="178" x2="122" y2="170" stroke="#4f46e5" stroke-width="2.5"/>
+                `
+              }
+            ],
+            svg: `
+              <path d="M158 80 Q155 50 172 72 M185 75 Q195 45 204 78" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M150 92 C132 105 130 128 152 140 C158 152 148 180 150 215 C152 245 180 256 215 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="137" cy="113" r="4" fill="#1e293b"/><circle cx="163" cy="108" r="6" fill="#1e293b"/><circle cx="161" cy="106" r="2" fill="#fff"/>
+              <path d="M152 175 Q125 182 132 194 Q146 196 156 188" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M175 235 Q150 245 142 254 L175 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M220 242 C285 245 315 170 285 115 C265 80 220 95 232 135 C240 160 265 165 245 205 C235 222 225 220 220 205" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            title: '6. Gölgelendirme ve Son Dokunuş',
+            desc: 'Kuyruğun iç kıvrımlarına ve karın altına hafif tarama (gölge) çizgileri ekleyerek derinlik ver.',
+            tip: 'Gölge aracını seçip kalemi yatay tutar gibi hafifçe geçiş yap.',
+            svg: `
+              <path d="M158 80 Q155 50 172 72 M185 75 Q195 45 204 78" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M150 92 C132 105 130 128 152 140 C158 152 148 180 150 215 C152 245 180 256 215 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="137" cy="113" r="4" fill="#1e293b"/><circle cx="163" cy="108" r="6" fill="#1e293b"/><circle cx="161" cy="106" r="2" fill="#fff"/>
+              <path d="M152 175 Q125 182 132 194 Q146 196 156 188" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M175 235 Q150 245 142 254 L175 254" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M220 242 C285 245 315 170 285 115 C265 80 220 95 232 135 C240 160 265 165 245 205 C235 222 225 220 220 205" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M250 130 L270 125 M255 145 L278 140 M255 162 L280 158 M245 180 L272 178 M235 200 L262 202" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="185" cy="260" rx="55" ry="6" fill="#cbd5e1" opacity="0.6"/>
+            `
+          }
+        ]
+      },
+      {
+        id: 'cat',
+        title: 'Uykucu Kedi',
+        category: 'Hayvanlar',
+        level: 'Başlangıç',
+        duration: '5 Adım',
+        accent: 'from-violet-500 to-indigo-600',
+        description: 'Yumuşak kıvrımlarla kıvrılıp uyuyan sevimli bir kedi çizmeyi öğren.',
+        steps: [
+          {
+            title: '1. Kafa ve Yuvarlak Gövde',
+            desc: 'Sol tarafa küçük bir kafa dairesi, sağa doğru onu saran büyük bir gövde ovali çiz.',
+            tip: 'İki şeklin birbirine hafifçe değmesi kedinin kıvrılmış hissini verir.',
+            svg: `
+              <circle cx="150" cy="145" r="42" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+              <ellipse cx="220" cy="175" rx="68" ry="52" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+            `
+          },
+          {
+            title: '2. Sivri Kulaklar ve Yüz',
+            desc: 'Üçgen kulaklar ekle, kapalı uyuyan gözler için aşağı bakan iki yay ve minik bir "w" ağzı çiz.',
+            tip: 'Bıyıkları tek seferde hızlı ve hafif bilek hareketiyle çek.',
+            svg: `
+              <circle cx="150" cy="145" r="42" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M120 115 L112 80 L142 104" fill="none" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M162 104 L184 80 L184 118" fill="none" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M128 145 Q136 153 144 145 M158 145 Q166 153 174 145" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <polygon points="148,155 154,155 151,160" fill="#1e293b"/>
+              <path d="M143 163 Q147 169 151 163 Q155 169 159 163" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+              <path d="M115 150 L92 146 M115 158 L90 160 M185 150 L208 146 M185 158 L210 160" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+            `
+          },
+          {
+            title: '3. Sırt Çizgisi ve Kıvrılan Kuyruk',
+            desc: 'Kafanın yanından başlayan yumuşak bir sırt kavisi çiz ve öne doğru uzanan uzun bir kuyruk ekle.',
+            tip: 'Kuyruğun kedinin burnuna yakın kıvrılması sıcak bir kompozisyon sağlar.',
+            svg: `
+              <circle cx="150" cy="145" r="42" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M120 115 L112 80 L142 104 M162 104 L184 80 L184 118" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M128 145 Q136 153 144 145 M158 145 Q166 153 174 145" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M188 128 C255 112 295 160 282 205 C270 235 200 235 155 222" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M275 215 C255 245 180 250 132 232 C118 225 122 210 138 214 C170 224 235 222 258 205" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            title: '4. Yaratıcı Seçim: Aksesuar Ekle',
+            desc: 'Kedine şık bir papyon, tekir çizgileri veya yanında bir yün yumağı ekleyebilirsin.',
+            tip: 'Tekir çizgilerini gövdenin eğimine paralel küçük yaylar halinde çiz.',
+            creativeChoices: [
+              {
+                id: 'stripes',
+                label: 'Tekir Çizgi',
+                extraSvg: `
+                  <path d="M210 132 Q215 150 205 162 M235 138 Q240 158 228 172 M260 152 Q262 170 250 182" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round"/>
+                `
+              },
+              {
+                id: 'yarn',
+                label: 'Yün Yumağı',
+                extraSvg: `
+                  <circle cx="92" cy="215" r="20" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                  <path d="M78 205 Q92 220 108 208 M76 220 Q95 210 108 224 M110 222 Q125 235 140 230" fill="none" stroke="#4f46e5" stroke-width="2"/>
+                `
+              },
+              {
+                id: 'zzz',
+                label: 'Uyku Zzz',
+                extraSvg: `
+                  <text x="198" y="88" font-size="18" font-weight="bold" fill="#4f46e5">Z</text>
+                  <text x="218" y="72" font-size="14" font-weight="bold" fill="#4f46e5">z</text>
+                  <text x="232" y="60" font-size="11" font-weight="bold" fill="#4f46e5">z</text>
+                `
+              }
+            ],
+            svg: `
+              <circle cx="150" cy="145" r="42" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M120 115 L112 80 L142 104 M162 104 L184 80 L184 118" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M128 145 Q136 153 144 145 M158 145 Q166 153 174 145" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M188 128 C255 112 295 160 282 205 C270 235 200 235 155 222" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M275 215 C255 245 180 250 132 232 C118 225 122 210 138 214 C170 224 235 222 258 205" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            `
+          },
+          {
+            title: '5. Alt Gölge ve Bitiriş',
+            desc: 'Kedinin oturduğu zemine hafif yatay gölge çizgileri ekleyerek çizimi yere sabitle.',
+            tip: 'Gölgeyi gövdenin hemen altında koyu, kenarlara doğru daha açık bırak.',
+            svg: `
+              <circle cx="150" cy="145" r="42" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M120 115 L112 80 L142 104 M162 104 L184 80 L184 118" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M128 145 Q136 153 144 145 M158 145 Q166 153 174 145" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M188 128 C255 112 295 160 282 205 C270 235 200 235 155 222" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M275 215 C255 245 180 250 132 232 C118 225 122 210 138 214 C170 224 235 222 258 205" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="205" cy="248" rx="85" ry="7" fill="#cbd5e1" opacity="0.7"/>
+            `
+          }
+        ]
+      },
+      {
+        id: 'cactus',
+        title: 'Saksıda Kaktüs',
+        category: 'Doğa',
+        level: 'Başlangıç',
+        duration: '5 Adım',
+        accent: 'from-emerald-500 to-teal-600',
+        description: 'Simetri, doku çizgileri ve basit saksı perspektifini keyifle pratik et.',
+        steps: [
+          {
+            title: '1. Saksı Formu',
+            desc: 'Alt tarafa yukarıya doğru genişleyen bir yamuk ve üstüne ince bir saksı ağızlığı çiz.',
+            tip: 'Üst kenarı hafif kavisli yapmak saksıya üç boyutlu silindir hissi verir.',
+            svg: `
+              <rect x="145" y="185" width="110" height="18" rx="4" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M155 203 L167 265 L233 265 L245 203" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+            `
+          },
+          {
+            title: '2. Ana Kaktüs Gövdesi',
+            desc: 'Saksının içinden yukarı uzanan kalın, yuvarlak uçlu bir kapsül şekli çiz.',
+            tip: 'Dikey çizgilerin tamamen cetvel gibi olmasına gerek yok, hafif el titremesi doğallık katar.',
+            svg: `
+              <rect x="145" y="185" width="110" height="18" rx="4" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M155 203 L167 265 L233 265 L245 203" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 185 L178 90 A22 22 0 0 1 222 90 L222 185" fill="none" stroke="#1e293b" stroke-width="3"/>
+            `
+          },
+          {
+            title: '3. Kaktüs Kolları',
+            desc: 'Sol ve sağ tarafa farklı yüksekliklerde iki "L" harfine benzeyen kaktüs kolu ekle.',
+            tip: 'Kolları farklı yükseklikte çizmek dengeli ama canlı bir görünüm yaratır.',
+            svg: `
+              <rect x="145" y="185" width="110" height="18" rx="4" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M155 203 L167 265 L233 265 L245 203" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 185 L178 90 A22 22 0 0 1 222 90 L222 185" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <path d="M178 145 L150 145 A14 14 0 0 1 136 131 L136 108 A12 12 0 0 1 160 108 L160 125 L178 125" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M222 130 L246 130 A14 14 0 0 0 260 116 L260 95 A12 12 0 0 0 236 95 L236 112 L222 112" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+            `
+          },
+          {
+            title: '4. Yaratıcı Seçim: Çiçek & Saksı Deseni',
+            desc: 'Kaktüsünün tepesine bir çiçek veya saksısına geometrik bir desen seç.',
+            tip: 'Dikenleri küçük "v" veya nokta şeklinde yerleştirirsen çok şık görünür.',
+            creativeChoices: [
+              {
+                id: 'flower',
+                label: 'Tepe Çiçeği',
+                extraSvg: `
+                  <path d="M188 68 Q200 42 212 68 M182 68 Q175 50 192 64 M218 68 Q225 50 208 64" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                `
+              },
+              {
+                id: 'zigzag',
+                label: 'Zigzag Saksı',
+                extraSvg: `
+                  <polyline points="160,225 175,240 190,225 205,240 220,225 235,240" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+                `
+              },
+              {
+                id: 'face',
+                label: 'Mutlu Yüz',
+                extraSvg: `
+                  <circle cx="192" cy="115" r="2.5" fill="#4f46e5"/><circle cx="208" cy="115" r="2.5" fill="#4f46e5"/>
+                  <path d="M195 123 Q200 128 205 123" fill="none" stroke="#4f46e5" stroke-width="2"/>
+                `
+              }
+            ],
+            svg: `
+              <rect x="145" y="185" width="110" height="18" rx="4" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M155 203 L167 265 L233 265 L245 203" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 185 L178 90 A22 22 0 0 1 222 90 L222 185" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <path d="M178 145 L150 145 A14 14 0 0 1 136 131 L136 108 A12 12 0 0 1 160 108 L160 125 L178 125" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M222 130 L246 130 A14 14 0 0 0 260 116 L260 95 A12 12 0 0 0 236 95 L236 112 L222 112" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+            `
+          },
+          {
+            title: '5. Doku Çizgileri ve Dikenler',
+            desc: 'Gövde boyunca dikey oluk çizgileri ve kenarlara minik dikenler ekleyerek çizimi tamamla.',
+            tip: 'Saksının bir yanını gölge aracıyla hafifçe karartarak ışık yönünü belirle.',
+            svg: `
+              <rect x="145" y="185" width="110" height="18" rx="4" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M155 203 L167 265 L233 265 L245 203" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 185 L178 90 A22 22 0 0 1 222 90 L222 185" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <path d="M178 145 L150 145 A14 14 0 0 1 136 131 L136 108 A12 12 0 0 1 160 108 L160 125 L178 125" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M222 130 L246 130 A14 14 0 0 0 260 116 L260 95 A12 12 0 0 0 236 95 L236 112 L222 112" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <line x1="192" y1="74" x2="192" y2="184" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <line x1="208" y1="74" x2="208" y2="184" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4"/>
+              <path d="M172 95 L178 98 M172 115 L178 118 M222 95 L228 92 M222 160 L228 158 M130 115 L136 118 M260 105 L266 102" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+            `
+          }
+        ]
+      },
+      {
+        id: 'lighthouse',
+        title: 'Deniz Feneri',
+        category: 'Gölgelendirme',
+        level: 'Orta',
+        duration: '6 Adım',
+        accent: 'from-sky-500 to-blue-700',
+        description: 'Silindirik yapı, ışık hüzmesi ve kaya dokusuyla gölgelendirme becerini geliştir.',
+        steps: [
+          {
+            title: '1. Kule Aksı ve Kayalık Zemin',
+            desc: 'Sayfanın ortasına hafif eğimli bir kule gövdesi ve altına kayalık bir tepe hattı çiz.',
+            tip: 'Yukarı doğru daralan kenarlar kuleye yükseklik ve perspektif kazandırır.',
+            svg: `
+              <path d="M80 240 Q140 210 200 225 Q260 208 320 245" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M172 222 L182 95 L218 95 L228 222" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,5"/>
+            `
+          },
+          {
+            title: '2. Fener Odası ve Kubbe',
+            desc: 'Kulenin tepesine balkon çıkıntısı, camlı fener odası ve konik bir çatı ekle.',
+            tip: 'Balkonu gövdeden biraz daha geniş çizerek mimari derinlik oluştur.',
+            svg: `
+              <path d="M80 240 Q140 210 200 225 Q260 208 320 245" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M172 222 L182 95 L218 95 L228 222" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <rect x="174" y="88" width="52" height="8" rx="2" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <rect x="184" y="60" width="32" height="28" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 60 L200 36 L222 60 Z" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+            `
+          },
+          {
+            title: '3. Kule Şeritleri ve Pencereler',
+            desc: 'Kuleye hafif yukarı kıvrılan şeritler ve küçük kemerli bir kapı ile pencere ekle.',
+            tip: 'Şeritleri düz değil hafif kavisli çizmek kulenin yuvarlak (silindir) olduğunu gösterir.',
+            svg: `
+              <path d="M80 240 Q140 210 200 225 Q260 208 320 245" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M172 222 L182 95 L218 95 L228 222" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <rect x="174" y="88" width="52" height="8" rx="2" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <rect x="184" y="60" width="32" height="28" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 60 L200 36 L222 60 Z" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M180 132 Q200 138 220 132 M176 175 Q200 181 224 175" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+              <path d="M194 222 L194 202 A6 6 0 0 1 206 202 L206 222" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+              <circle cx="200" cy="154" r="5" fill="none" stroke="#1e293b" stroke-width="2"/>
+            `
+          },
+          {
+            title: '4. Dalgalar ve Ufuk Çizgisi',
+            desc: 'Arka plana düz bir deniz ufuk çizgisi ve ön tarafa hareketli dalga kıvrımları çiz.',
+            tip: 'Ufuk çizgisinin her zaman yatay ve düz olmasına dikkat et.',
+            svg: `
+              <line x1="40" y1="210" x2="173" y2="210" stroke="#64748b" stroke-width="1.8"/>
+              <line x1="227" y1="210" x2="360" y2="210" stroke="#64748b" stroke-width="1.8"/>
+              <path d="M80 240 Q140 210 200 225 Q260 208 320 245" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M172 222 L182 95 L218 95 L228 222" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <rect x="174" y="88" width="52" height="8" rx="2" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <rect x="184" y="60" width="32" height="28" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 60 L200 36 L222 60 Z" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M180 132 Q200 138 220 132 M176 175 Q200 181 224 175" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+              <path d="M65 262 Q95 252 125 262 T185 262 T245 262 T305 262" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+            `
+          },
+          {
+            title: '5. Yaratıcı Seçim: Atmosfer Ekle',
+            desc: 'Deniz fenerine ışık hüzmesi, martılar veya dolunay ekleyerek sahneyi tamamla.',
+            tip: 'Işık hüzmesini kesikli ve ince çizgilerle belirtmek çok zarif durur.',
+            creativeChoices: [
+              {
+                id: 'beam',
+                label: 'Işık Hüzmesi',
+                extraSvg: `
+                  <path d="M216 68 L345 45 M216 80 L345 108" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6,4"/>
+                `
+              },
+              {
+                id: 'birds',
+                label: 'Martılar',
+                extraSvg: `
+                  <path d="M85 85 Q95 75 102 85 Q110 75 120 85 M115 108 Q122 100 128 108 Q134 100 142 108" fill="none" stroke="#4f46e5" stroke-width="2"/>
+                `
+              },
+              {
+                id: 'moon',
+                label: 'Dolunay',
+                extraSvg: `
+                  <circle cx="95" cy="78" r="22" fill="none" stroke="#4f46e5" stroke-width="2.2"/>
+                `
+              }
+            ],
+            svg: `
+              <line x1="40" y1="210" x2="173" y2="210" stroke="#64748b" stroke-width="1.8"/>
+              <line x1="227" y1="210" x2="360" y2="210" stroke="#64748b" stroke-width="1.8"/>
+              <path d="M80 240 Q140 210 200 225 Q260 208 320 245" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M172 222 L182 95 L218 95 L228 222" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <rect x="174" y="88" width="52" height="8" rx="2" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <rect x="184" y="60" width="32" height="28" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 60 L200 36 L222 60 Z" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M180 132 Q200 138 220 132 M176 175 Q200 181 224 175" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+              <path d="M65 262 Q95 252 125 262 T185 262 T245 262 T305 262" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+            `
+          },
+          {
+            title: '6. Silindir Gölgelendirmesi',
+            desc: 'Kulenin sağ kenarını gölge aracıyla dikey olarak hafifçe koyulaştırarak 3 boyutlu hacim ver.',
+            tip: 'Kaya çatlaklarına birkaç sert gölge çizgisi atmak dokuyu güçlendirir.',
+            svg: `
+              <line x1="40" y1="210" x2="173" y2="210" stroke="#64748b" stroke-width="1.8"/>
+              <line x1="227" y1="210" x2="360" y2="210" stroke="#64748b" stroke-width="1.8"/>
+              <path d="M80 240 Q140 210 200 225 Q260 208 320 245" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M172 222 L182 95 L218 95 L228 222" fill="none" stroke="#1e293b" stroke-width="3"/>
+              <path d="M210 96 L218 220 L226 220 L216 96 Z" fill="#cbd5e1" opacity="0.65"/>
+              <rect x="174" y="88" width="52" height="8" rx="2" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <rect x="184" y="60" width="32" height="28" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+              <path d="M178 60 L200 36 L222 60 Z" fill="none" stroke="#1e293b" stroke-width="2.8"/>
+              <path d="M180 132 Q200 138 220 132 M176 175 Q200 181 224 175" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+              <path d="M65 262 Q95 252 125 262 T185 262 T245 262 T305 262" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+              <path d="M115 235 L130 225 M245 230 L265 220 M280 238 L295 232" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+            `
+          }
+        ]
+      }
+    ];
+
+    const EXTRA_LESSONS_COMPACT = [{"id": "dog", "title": "Neşeli Köpek", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-amber-400 to-yellow-500", "desc": "Sarkık kulaklar, sevimli burun ve neşeli bir duruşla köpek çizmeyi öğren.", "s1": "<circle cx=\"170\" cy=\"115\" r=\"40\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><ellipse cx=\"215\" cy=\"195\" rx=\"52\" ry=\"38\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"170\" cy=\"115\" r=\"40\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M135 95 C115 110 112 155 130 158 C142 158 144 130 140 115\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M195 95 C215 110 218 150 202 154 C190 154 188 128 192 115\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<circle cx=\"155\" cy=\"108\" r=\"5\" fill=\"#1e293b\"/><circle cx=\"182\" cy=\"108\" r=\"5\" fill=\"#1e293b\"/><ellipse cx=\"168\" cy=\"124\" rx=\"8\" ry=\"6\" fill=\"#1e293b\"/><path d=\"M158 135 Q168 143 178 135\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><path d=\"M165 155 L165 235 L182 235 M235 190 L242 235 L258 235 M262 175 Q290 150 282 130\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linecap=\"round\"/>", "choices": [{"id": "collar", "label": "Tasma", "svg": "<path d=\"M148 152 Q170 162 192 152\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"4\"/><circle cx=\"170\" cy=\"164\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bone", "label": "Kemik", "svg": "<path d=\"M100 225 L132 225\" stroke=\"#4f46e5\" stroke-width=\"5\"/><circle cx=\"98\" cy=\"221\" r=\"5\" fill=\"#4f46e5\"/><circle cx=\"98\" cy=\"229\" r=\"5\" fill=\"#4f46e5\"/><circle cx=\"134\" cy=\"221\" r=\"5\" fill=\"#4f46e5\"/><circle cx=\"134\" cy=\"229\" r=\"5\" fill=\"#4f46e5\"/>"}, {"id": "spots", "label": "Benekler", "svg": "<circle cx=\"215\" cy=\"185\" r=\"10\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"238\" cy=\"202\" r=\"7\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"205\" cy=\"245\" rx=\"75\" ry=\"7\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "rabbit", "title": "Pofuduk Tavşan", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-pink-400 to-rose-500", "desc": "Uzun kulaklar ve ponpon kuyrukla tatlı bir tavşan çiz.", "s1": "<circle cx=\"195\" cy=\"130\" r=\"36\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><ellipse cx=\"200\" cy=\"205\" rx=\"44\" ry=\"48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M175 98 C165 40 185 38 190 94 M205 94 C215 38 235 42 218 100\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><circle cx=\"195\" cy=\"130\" r=\"36\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<circle cx=\"182\" cy=\"124\" r=\"4.5\" fill=\"#1e293b\"/><circle cx=\"208\" cy=\"124\" r=\"4.5\" fill=\"#1e293b\"/><polygon points=\"192,134 198,134 195,139\" fill=\"#1e293b\"/><path d=\"M162 155 C148 190 155 245 198 248 C242 248 250 192 230 155\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><circle cx=\"246\" cy=\"224\" r=\"14\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "carrot", "label": "Havuç", "svg": "<path d=\"M110 215 L142 232 L118 245 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><path d=\"M108 212 L96 202 M110 216 L94 218\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bow", "label": "Kurdele", "svg": "<polygon points=\"185,165 195,172 185,179\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><polygon points=\"205,165 195,172 205,179\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "glasses", "label": "Gözlük", "svg": "<circle cx=\"182\" cy=\"124\" r=\"10\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"208\" cy=\"124\" r=\"10\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><line x1=\"192\" y1=\"124\" x2=\"198\" y2=\"124\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"256\" rx=\"60\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "owl", "title": "Bilge Baykuş", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-amber-500 to-stone-600", "desc": "Büyük gözler ve tüy desenleriyle dalda oturan baykuş çiz.", "s1": "<ellipse cx=\"200\" cy=\"155\" rx=\"56\" ry=\"72\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M150 95 L138 72 L172 86 Q200 78 228 86 L262 72 L250 95 C265 135 258 215 200 228 C142 215 135 135 150 95 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<circle cx=\"176\" cy=\"124\" r=\"18\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><circle cx=\"224\" cy=\"124\" r=\"18\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><circle cx=\"176\" cy=\"124\" r=\"6\" fill=\"#1e293b\"/><circle cx=\"224\" cy=\"124\" r=\"6\" fill=\"#1e293b\"/><polygon points=\"194,136 206,136 200,150\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><line x1=\"90\" y1=\"234\" x2=\"310\" y2=\"234\" stroke=\"#1e293b\" stroke-width=\"4\" stroke-linecap=\"round\"/>", "choices": [{"id": "feathers", "label": "Tüy Pulu", "svg": "<path d=\"M180 170 Q190 180 200 170 Q210 180 220 170 M185 190 Q195 200 205 190 Q215 200 225 190\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "hat", "label": "Mezuniyet", "svg": "<polygon points=\"200,52 240,66 200,80 160,66\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "moon", "label": "Hilal", "svg": "<path d=\"M95 75 A20 20 0 1 0 115 95 A15 15 0 1 1 95 75 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M148 155 Q138 185 155 205 M252 155 Q262 185 245 205\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2.5\"/>"}, {"id": "fox", "title": "Minik Tilki", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-orange-500 to-red-500", "desc": "Keskin üçgen hatlarla zarif bir tilki silueti oluştur.", "s1": "<polygon points=\"150,85 230,85 190,155\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><ellipse cx=\"195\" cy=\"200\" rx=\"38\" ry=\"48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M150 85 L142 52 L175 78 L205 78 L238 52 L230 85 L238 125 L190 155 L142 125 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/>", "s3": "<circle cx=\"172\" cy=\"112\" r=\"4\" fill=\"#1e293b\"/><circle cx=\"208\" cy=\"112\" r=\"4\" fill=\"#1e293b\"/><circle cx=\"190\" cy=\"152\" r=\"5\" fill=\"#1e293b\"/><path d=\"M168 155 L162 245 L218 245 L212 155\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M218 238 C280 240 295 170 262 145 C240 165 232 205 218 220\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "choices": [{"id": "scarf", "label": "Atkı", "svg": "<rect x=\"165\" y=\"152\" width=\"50\" height=\"14\" rx=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><path d=\"M202 166 L212 195 L196 195 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "leaves", "label": "Yapraklar", "svg": "<path d=\"M95 230 Q110 210 125 230 Q110 240 95 230 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "sleepy", "label": "Gülümseme", "svg": "<path d=\"M166 112 Q172 106 178 112 M202 112 Q208 106 214 112\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<path d=\"M255 155 Q272 165 268 180\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\"/><ellipse cx=\"195\" cy=\"252\" rx=\"60\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "panda", "title": "Sevimli Panda", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-slate-600 to-slate-800", "desc": "Siyah-beyaz kontrast dengesiyle bambu yiyen bir panda çiz.", "s1": "<circle cx=\"200\" cy=\"120\" r=\"46\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><ellipse cx=\"200\" cy=\"205\" rx=\"55\" ry=\"48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"162\" cy=\"82\" r=\"16\" fill=\"#1e293b\"/><circle cx=\"238\" cy=\"82\" r=\"16\" fill=\"#1e293b\"/><circle cx=\"200\" cy=\"120\" r=\"46\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<ellipse cx=\"180\" cy=\"116\" rx=\"12\" ry=\"15\" transform=\"rotate(-20 180 116)\" fill=\"#1e293b\"/><ellipse cx=\"220\" cy=\"116\" rx=\"12\" ry=\"15\" transform=\"rotate(20 220 116)\" fill=\"#1e293b\"/><circle cx=\"182\" cy=\"114\" r=\"3\" fill=\"#fff\"/><circle cx=\"218\" cy=\"114\" r=\"3\" fill=\"#fff\"/><ellipse cx=\"200\" cy=\"132\" rx=\"7\" ry=\"4\" fill=\"#1e293b\"/><path d=\"M155 162 C135 200 145 250 200 252 C255 250 265 200 245 162\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "choices": [{"id": "bamboo", "label": "Bambu", "svg": "<line x1=\"268\" y1=\"90\" x2=\"268\" y2=\"245\" stroke=\"#4f46e5\" stroke-width=\"5\"/><line x1=\"262\" y1=\"140\" x2=\"274\" y2=\"140\" stroke=\"#fff\" stroke-width=\"2\"/><line x1=\"262\" y1=\"190\" x2=\"274\" y2=\"190\" stroke=\"#fff\" stroke-width=\"2\"/>"}, {"id": "heart", "label": "Kalp", "svg": "<path d=\"M190 195 C190 185 200 185 200 195 C200 185 210 185 210 195 C210 205 200 212 200 212 C200 212 190 205 190 195 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "beret", "label": "Ressam Bere", "svg": "<ellipse cx=\"205\" cy=\"74\" rx=\"34\" ry=\"11\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"258\" rx=\"68\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "penguin", "title": "Küçük Penguen", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-cyan-500 to-blue-600", "desc": "Yumurta formu üzerine kanat ve gaga ekleyerek penguen çiz.", "s1": "<ellipse cx=\"200\" cy=\"160\" rx=\"52\" ry=\"74\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<ellipse cx=\"200\" cy=\"160\" rx=\"52\" ry=\"74\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M162 120 Q200 102 238 120 Q242 220 200 226 Q158 220 162 120 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "s3": "<circle cx=\"182\" cy=\"118\" r=\"4.5\" fill=\"#1e293b\"/><circle cx=\"218\" cy=\"118\" r=\"4.5\" fill=\"#1e293b\"/><polygon points=\"192,126 208,126 200,140\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><path d=\"M148 145 Q122 175 135 195 Q148 188 152 168 M252 145 Q278 175 265 195 Q252 188 248 168\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "beanie", "label": "Ponponlu Bere", "svg": "<path d=\"M168 92 Q200 62 232 92 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><circle cx=\"200\" cy=\"70\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "scarf", "label": "Kış Atkısı", "svg": "<rect x=\"165\" y=\"144\" width=\"70\" height=\"12\" rx=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "ice", "label": "Buz Kütlesi", "svg": "<polygon points=\"115,238 285,238 265,260 135,260\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<ellipse cx=\"180\" cy=\"236\" rx=\"14\" ry=\"6\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><ellipse cx=\"220\" cy=\"236\" rx=\"14\" ry=\"6\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>"}, {"id": "frog", "title": "Zıplayan Kurbağa", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-lime-500 to-green-600", "desc": "Nilüfer yaprağı üzerinde oturan güler yüzlü bir kurbağa çiz.", "s1": "<ellipse cx=\"200\" cy=\"170\" rx=\"55\" ry=\"42\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><circle cx=\"172\" cy=\"122\" r=\"16\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"4,4\"/><circle cx=\"228\" cy=\"122\" r=\"16\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"4,4\"/>", "s2": "<circle cx=\"172\" cy=\"122\" r=\"16\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><circle cx=\"228\" cy=\"122\" r=\"16\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M158 130 C135 155 140 205 200 208 C260 205 265 155 242 130\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<circle cx=\"172\" cy=\"122\" r=\"6\" fill=\"#1e293b\"/><circle cx=\"228\" cy=\"122\" r=\"6\" fill=\"#1e293b\"/><path d=\"M168 158 Q200 176 232 158\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><path d=\"M175 180 L170 218 M225 180 L230 218\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linecap=\"round\"/>", "choices": [{"id": "lily", "label": "Nilüfer", "svg": "<ellipse cx=\"200\" cy=\"228\" rx=\"95\" ry=\"18\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "crown", "label": "Prens Tacı", "svg": "<polygon points=\"185,105 190,85 200,98 210,85 215,105\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "fly", "label": "Sinek", "svg": "<circle cx=\"285\" cy=\"95\" r=\"4\" fill=\"#4f46e5\"/><ellipse cx=\"282\" cy=\"88\" rx=\"5\" ry=\"3\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"1.5\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"235\" rx=\"70\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "turtle", "title": "Deniz Kaplumbağası", "category": "Hayvanlar", "level": "Orta", "accent": "from-teal-500 to-cyan-600", "desc": "Altıgen kabuk desenleri ve yüzgeçlerle deniz kaplumbağası çiz.", "s1": "<ellipse cx=\"200\" cy=\"155\" rx=\"68\" ry=\"50\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<ellipse cx=\"200\" cy=\"155\" rx=\"68\" ry=\"50\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M268 148 Q295 140 292 158 Q288 172 265 166\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M180 110 C155 75 135 82 152 122 M215 110 C245 75 262 85 235 122 M162 195 C140 225 125 218 145 188 M225 198 C248 228 262 218 240 188\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><polygon points=\"185,138 215,138 228,155 215,172 185,172 172,155\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "bubbles", "label": "Baloncuk", "svg": "<circle cx=\"305\" cy=\"115\" r=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"315\" cy=\"95\" r=\"8\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"300\" cy=\"75\" r=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "seaweed", "label": "Yosun", "svg": "<path d=\"M90 250 Q80 220 95 195 Q105 175 90 155\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}, {"id": "smile", "label": "Göz & Tebessüm", "svg": "<circle cx=\"280\" cy=\"150\" r=\"2.5\" fill=\"#4f46e5\"/><path d=\"M278 160 Q284 164 288 158\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<line x1=\"172\" y1=\"155\" x2=\"132\" y2=\"155\" stroke=\"#64748b\" stroke-width=\"1.8\"/><line x1=\"228\" y1=\"155\" x2=\"268\" y2=\"155\" stroke=\"#64748b\" stroke-width=\"1.8\"/>"}, {"id": "butterfly", "title": "Kelebek", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-fuchsia-500 to-purple-600", "desc": "Simetrik kanatlar ve zarif desenlerle kelebek çizmeyi öğren.", "s1": "<line x1=\"200\" y1=\"75\" x2=\"200\" y2=\"230\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><ellipse cx=\"200\" cy=\"155\" rx=\"8\" ry=\"48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"4,4\"/>", "s2": "<ellipse cx=\"200\" cy=\"155\" rx=\"8\" ry=\"48\" fill=\"#1e293b\"/><path d=\"M194 115 C140 55 85 75 102 135 C115 162 165 158 194 150 M206 115 C260 55 315 75 298 135 C285 162 235 158 206 150\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M194 158 C145 165 118 205 148 225 C172 238 190 205 194 185 M206 158 C255 165 282 205 252 225 C228 238 210 205 206 185\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M196 108 Q182 82 172 86 M204 108 Q218 82 228 86\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "circles", "label": "Nokta Desen", "svg": "<circle cx=\"135\" cy=\"112\" r=\"14\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><circle cx=\"265\" cy=\"112\" r=\"14\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "stripes", "label": "Damar Çizgi", "svg": "<path d=\"M190 130 L125 105 M210 130 L275 105 M190 175 L155 205 M210 175 L245 205\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "sparkles", "label": "Parıltı", "svg": "<path d=\"M90 65 L94 75 L104 79 L94 83 L90 93 L86 83 L76 79 L86 75 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"1.8\"/>"}], "s5": "<circle cx=\"155\" cy=\"195\" r=\"8\" fill=\"#cbd5e1\" opacity=\"0.7\"/><circle cx=\"245\" cy=\"195\" r=\"8\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "whale", "title": "Şirin Balina", "category": "Hayvanlar", "level": "Başlangıç", "accent": "from-blue-500 to-indigo-600", "desc": "Su fıskiyesi ve yumuşak dalgalarla dev ama sevimli bir balina çiz.", "s1": "<ellipse cx=\"190\" cy=\"165\" rx=\"82\" ry=\"48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M110 175 C110 115 220 105 262 155 C278 172 292 162 302 142 C308 158 302 175 292 182 C308 188 312 205 298 212 C282 202 268 188 250 198 C215 215 110 212 110 175 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<circle cx=\"145\" cy=\"160\" r=\"4.5\" fill=\"#1e293b\"/><path d=\"M115 182 Q175 198 235 182\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M85 218 Q125 208 165 218 T245 218 T325 218\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2.2\"/>", "choices": [{"id": "spout", "label": "Su Fıskiyesi", "svg": "<path d=\"M175 115 Q172 75 150 75 M175 115 Q178 75 200 75\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"}, {"id": "hat", "label": "Kaptan Şapka", "svg": "<rect x=\"148\" y=\"100\" width=\"38\" height=\"12\" rx=\"3\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "fish", "label": "Küçük Balık", "svg": "<ellipse cx=\"82\" cy=\"165\" rx=\"12\" ry=\"7\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><polygon points=\"70,165 60,158 60,172\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M145 195 L145 205 M165 196 L165 208 M185 196 L185 208\" stroke=\"#64748b\" stroke-width=\"2\"/>"}, {"id": "mountains", "title": "Güneşli Dağlar", "category": "Doğa", "level": "Başlangıç", "accent": "from-amber-400 to-sky-500", "desc": "Üst üste binen dağ sıralarıyla derinlik ve manzara perspektifi çalış.", "s1": "<line x1=\"50\" y1=\"220\" x2=\"350\" y2=\"220\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<polyline points=\"55,220 140,105 225,220\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><polyline points=\"165,220 250,85 345,220\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/>", "s3": "<circle cx=\"110\" cy=\"82\" r=\"24\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><polyline points=\"118,134 140,145 162,134\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><polyline points=\"222,122 250,136 278,122\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "clouds", "label": "Bulutlar", "svg": "<path d=\"M275 85 Q285 70 300 78 Q315 68 325 85 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "pines", "label": "Çamlar", "svg": "<polygon points=\"85,220 95,190 105,220\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><polygon points=\"305,220 315,192 325,220\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "birds", "label": "Kuşlar", "svg": "<path d=\"M180 75 Q188 68 195 75 Q202 68 210 75\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M140 105 L140 220 M250 85 L250 220\" stroke=\"#cbd5e1\" stroke-width=\"2\"/>"}, {"id": "pine_tree", "title": "Çam Ağacı", "category": "Doğa", "level": "Başlangıç", "accent": "from-emerald-500 to-green-700", "desc": "Üçgen katmanlarla dolgun ve simetrik bir çam ağacı çiz.", "s1": "<line x1=\"200\" y1=\"50\" x2=\"200\" y2=\"250\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<polygon points=\"200,55 155,120 245,120\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><polygon points=\"200,100 135,175 265,175\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><polygon points=\"200,150 115,225 285,225\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<rect x=\"186\" y=\"225\" width=\"28\" height=\"36\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "choices": [{"id": "snow", "label": "Kar Örtüsü", "svg": "<path d=\"M175 95 Q190 105 205 95 Q218 105 228 95\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "star", "label": "Yıldız", "svg": "<polygon points=\"200,32 205,44 218,44 208,52 212,64 200,56 188,64 192,52 182,44 195,44\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "ornaments", "label": "Kozalak/Süs", "svg": "<circle cx=\"178\" cy=\"155\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"222\" cy=\"195\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<line x1=\"194\" y1=\"228\" x2=\"194\" y2=\"258\" stroke=\"#64748b\" stroke-width=\"2\"/><ellipse cx=\"200\" cy=\"264\" rx=\"55\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "tulip", "title": "Lale Çiçeği", "category": "Doğa", "level": "Başlangıç", "accent": "from-rose-400 to-pink-600", "desc": "Zarif taç yapraklar ve kıvrımlı gövdeyle lale çizmeyi öğren.", "s1": "<ellipse cx=\"200\" cy=\"110\" rx=\"34\" ry=\"44\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><line x1=\"200\" y1=\"154\" x2=\"200\" y2=\"255\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M166 85 C160 135 178 155 200 155 C222 155 240 135 234 85 C220 105 210 105 200 72 C190 105 180 105 166 85 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M200 155 L200 255 M200 235 C165 215 155 180 165 165 C182 185 190 210 200 235 M200 245 C235 225 245 190 235 175 C218 195 210 220 200 245\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "dew", "label": "Çiy Damlası", "svg": "<circle cx=\"182\" cy=\"115\" r=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"174\" cy=\"195\" r=\"3\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bee", "label": "Arı", "svg": "<ellipse cx=\"275\" cy=\"95\" rx=\"10\" ry=\"7\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><ellipse cx=\"272\" cy=\"84\" rx=\"5\" ry=\"7\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"1.8\"/>"}, {"id": "pot", "label": "Saksı", "svg": "<polygon points=\"168,235 232,235 222,268 178,268\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<line x1=\"200\" y1=\"95\" x2=\"200\" y2=\"145\" stroke=\"#64748b\" stroke-width=\"1.8\"/>"}, {"id": "sunflower", "title": "Ayçiçeği", "category": "Doğa", "level": "Başlangıç", "accent": "from-yellow-400 to-amber-500", "desc": "Merkez çekirdek dokusu ve dairesel yaprak dizilimini pratik et.", "s1": "<circle cx=\"200\" cy=\"125\" r=\"34\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><circle cx=\"200\" cy=\"125\" r=\"68\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"200\" cy=\"125\" r=\"34\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M200 159 L200 260\" stroke=\"#1e293b\" stroke-width=\"3\"/>", "s3": "<path d=\"M200 55 Q212 75 200 91 Q188 75 200 55 M200 195 Q212 175 200 159 Q188 175 200 195 M130 125 Q150 113 166 125 Q150 137 130 125 M270 125 Q250 113 234 125 Q250 137 270 125 M150 75 Q170 85 176 101 Q158 95 150 75 M250 75 Q230 85 224 101 Q242 95 250 75 M150 175 Q170 165 176 149 Q158 155 150 175 M250 175 Q230 165 224 149 Q242 155 250 175\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "seeds", "label": "Çekirdek", "svg": "<line x1=\"180\" y1=\"108\" x2=\"220\" y2=\"142\" stroke=\"#4f46e5\" stroke-width=\"1.5\"/><line x1=\"220\" y1=\"108\" x2=\"180\" y2=\"142\" stroke=\"#4f46e5\" stroke-width=\"1.5\"/>"}, {"id": "smile", "label": "Güler Yüz", "svg": "<circle cx=\"190\" cy=\"120\" r=\"3\" fill=\"#4f46e5\"/><circle cx=\"210\" cy=\"120\" r=\"3\" fill=\"#4f46e5\"/><path d=\"M192 132 Q200 140 208 132\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "leaf", "label": "Yaprak", "svg": "<path d=\"M200 220 Q235 200 245 215 Q225 235 200 220 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<circle cx=\"200\" cy=\"125\" r=\"24\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.5\" stroke-dasharray=\"3,3\"/>"}, {"id": "mushroom", "title": "Mantar Evi", "category": "Doğa", "level": "Başlangıç", "accent": "from-red-400 to-orange-500", "desc": "Masalsı bir mantar şapkasına minik kapı ve pencereler ekle.", "s1": "<path d=\"M110 155 A90 80 0 0 1 290 155 Z\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><rect x=\"155\" y=\"155\" width=\"90\" height=\"85\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M108 155 C108 80 292 80 292 155 Q200 168 108 155 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M155 158 L148 242 Q200 250 252 242 L245 158\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M185 244 L185 202 A15 15 0 0 1 215 202 L215 244\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><circle cx=\"170\" cy=\"185\" r=\"9\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><circle cx=\"145\" cy=\"125\" r=\"10\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><circle cx=\"215\" cy=\"108\" r=\"14\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><circle cx=\"252\" cy=\"135\" r=\"8\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "chimney", "label": "Baca", "svg": "<path d=\"M245 96 L245 72 L262 72 L262 104\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><path d=\"M254 64 Q260 52 252 44\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "grass", "label": "Çimen", "svg": "<path d=\"M125 245 L130 232 L135 245 M262 245 L268 230 L274 245\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "path", "label": "Taş Yol", "svg": "<ellipse cx=\"200\" cy=\"258\" rx=\"16\" ry=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"248\" rx=\"68\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "rainbow", "title": "Bulut & Gökkuşağı", "category": "Doğa", "level": "Başlangıç", "accent": "from-sky-400 to-indigo-500", "desc": "Yumuşak bulut kümeleri ve paralel yaylarla gökkuşağı çiz.", "s1": "<path d=\"M90 210 A110 110 0 0 1 310 210\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M85 205 A115 115 0 0 1 315 205 M105 205 A95 95 0 0 1 295 205 M125 205 A75 75 0 0 1 275 205 M145 205 A55 55 0 0 1 255 205\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "s3": "<path d=\"M65 225 Q65 200 88 200 Q98 182 120 190 Q140 185 148 205 Q162 208 158 225 Z\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M245 225 Q245 200 268 200 Q278 182 300 190 Q320 185 328 205 Q342 208 338 225 Z\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "choices": [{"id": "rain", "label": "Yağmur", "svg": "<line x1=\"95\" y1=\"238\" x2=\"90\" y2=\"252\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><line x1=\"120\" y1=\"238\" x2=\"115\" y2=\"252\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "stars", "label": "Yıldızlar", "svg": "<circle cx=\"85\" cy=\"105\" r=\"4\" fill=\"#4f46e5\"/><circle cx=\"315\" cy=\"95\" r=\"4\" fill=\"#4f46e5\"/>"}, {"id": "faces", "label": "Mutlu Bulut", "svg": "<circle cx=\"105\" cy=\"212\" r=\"2.5\" fill=\"#4f46e5\"/><circle cx=\"122\" cy=\"212\" r=\"2.5\" fill=\"#4f46e5\"/><path d=\"M108 218 Q114 223 119 218\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"1.8\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"235\" rx=\"115\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.5\"/>"}, {"id": "leaf", "title": "Sonbahar Yaprağı", "category": "Doğa", "level": "Başlangıç", "accent": "from-orange-400 to-amber-600", "desc": "Merkez damar etrafında simetrik yaprak hatları ve ince damarlar çiz.", "s1": "<line x1=\"200\" y1=\"55\" x2=\"200\" y2=\"255\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M200 60 C135 100 125 185 200 220 C275 185 265 100 200 60 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M200 72 L200 255 M200 110 L165 92 M200 140 L152 120 M200 175 L160 155 M200 110 L235 92 M200 140 L248 120 M200 175 L240 155\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>", "choices": [{"id": "bite", "label": "Tırtıl İzi", "svg": "<circle cx=\"248\" cy=\"145\" r=\"10\" fill=\"#ffffff\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "acorn", "label": "Palamut", "svg": "<ellipse cx=\"265\" cy=\"225\" rx=\"12\" ry=\"15\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "wind", "label": "Rüzgar", "svg": "<path d=\"M75 130 Q105 120 125 132 M85 155 Q110 148 128 158\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M200 70 C240 105 245 170 200 218\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"6\" opacity=\"0.5\"/>"}, {"id": "palm", "title": "Palmiye Adası", "category": "Doğa", "level": "Orta", "accent": "from-teal-400 to-emerald-600", "desc": "Kavisli gövde ve yelpaze gibi açılan palmiye yaprakları çiz.", "s1": "<path d=\"M120 225 Q200 200 280 225\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><path d=\"M190 215 Q175 155 205 105\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M110 225 Q200 198 290 225\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M185 212 Q175 155 202 105 L212 108 Q188 155 202 210\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M206 105 Q165 75 132 102 Q168 95 206 105 M206 105 Q155 112 135 142 Q172 125 206 105 M206 105 Q245 72 280 98 Q242 92 206 105 M206 105 Q255 112 275 142 Q238 122 206 105\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "coconuts", "label": "Hindistan Cevizi", "svg": "<circle cx=\"198\" cy=\"115\" r=\"7\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><circle cx=\"212\" cy=\"116\" r=\"7\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "sun", "label": "Güneş", "svg": "<circle cx=\"105\" cy=\"75\" r=\"18\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "waves", "label": "Deniz", "svg": "<path d=\"M60 245 Q90 236 120 245 T180 245 T240 245 T300 245\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M188 185 L198 185 M186 165 L196 165 M188 145 L198 145\" stroke=\"#64748b\" stroke-width=\"2\"/>"}, {"id": "waterfall", "title": "Şelale Kayalıkları", "category": "Doğa", "level": "Orta", "accent": "from-cyan-500 to-blue-700", "desc": "Dikey su akışı çizgileri ve köpük halkalarıyla hareket hissi ver.", "s1": "<rect x=\"155\" y=\"75\" width=\"90\" height=\"150\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M75 110 L155 75 L155 215 L75 215 M325 110 L245 75 L245 215 L325 215\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M170 78 L170 215 M190 78 L190 220 M210 78 L210 220 M230 78 L230 215\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><path d=\"M135 225 Q165 212 195 225 Q225 212 265 225\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "trees", "label": "Ağaçlar", "svg": "<polygon points=\"105,95 118,62 131,95\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><polygon points=\"275,95 288,62 301,95\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "mist", "label": "Su Buharı", "svg": "<circle cx=\"165\" cy=\"238\" r=\"10\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"1.8\"/><circle cx=\"235\" cy=\"238\" r=\"10\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"1.8\"/>"}, {"id": "rainbow", "label": "Gökkuşağı", "svg": "<path d=\"M145 190 A55 55 0 0 1 255 190\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\" stroke-dasharray=\"4,4\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"245\" rx=\"95\" ry=\"12\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.8\"/>"}, {"id": "cupcake", "title": "Çilekli Cupcake", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-pink-400 to-rose-500", "desc": "Kıvrımlı krema katmanları ve oluklu kek kalıbı çiz.", "s1": "<polygon points=\"145,165 255,165 235,245 165,245\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><path d=\"M140 165 Q200 75 260 165\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<polygon points=\"145,165 255,165 235,245 165,245\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M140 165 C128 145 155 128 200 128 C245 128 272 145 260 165\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M155 132 C150 105 250 105 245 132 M172 108 C172 85 228 85 228 108\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"172\" y1=\"168\" x2=\"180\" y2=\"242\" stroke=\"#64748b\" stroke-width=\"1.8\"/><line x1=\"200\" y1=\"168\" x2=\"200\" y2=\"242\" stroke=\"#64748b\" stroke-width=\"1.8\"/><line x1=\"228\" y1=\"168\" x2=\"220\" y2=\"242\" stroke=\"#64748b\" stroke-width=\"1.8\"/>", "choices": [{"id": "cherry", "label": "Kiraz", "svg": "<circle cx=\"200\" cy=\"76\" r=\"11\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><path d=\"M200 65 Q212 48 222 52\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "sprinkles", "label": "Şekerleme", "svg": "<line x1=\"165\" y1=\"145\" x2=\"175\" y2=\"148\" stroke=\"#4f46e5\" stroke-width=\"3\"/><line x1=\"225\" y1=\"142\" x2=\"235\" y2=\"146\" stroke=\"#4f46e5\" stroke-width=\"3\"/>"}, {"id": "face", "label": "Şirin Yüz", "svg": "<circle cx=\"188\" cy=\"202\" r=\"3\" fill=\"#4f46e5\"/><circle cx=\"212\" cy=\"202\" r=\"3\" fill=\"#4f46e5\"/><path d=\"M194 210 Q200 216 206 210\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"252\" rx=\"48\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "coffee", "title": "Sıcak Kahve", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-amber-600 to-stone-700", "desc": "Elips ağızlı fincan, kulp ve yükselen buhar çizgileri çiz.", "s1": "<ellipse cx=\"195\" cy=\"125\" rx=\"58\" ry=\"18\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<ellipse cx=\"195\" cy=\"125\" rx=\"58\" ry=\"18\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M137 125 C137 198 158 225 195 225 C232 225 253 198 253 125\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M252 142 C282 142 282 192 246 192\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"3\"/><ellipse cx=\"195\" cy=\"230\" rx=\"82\" ry=\"16\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><path d=\"M175 95 Q165 75 178 58 M200 92 Q190 70 202 52 M222 95 Q212 75 224 58\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>", "choices": [{"id": "heart", "label": "Latte Kalp", "svg": "<path d=\"M188 124 C188 118 195 118 195 124 C195 118 202 118 202 124 C202 130 195 134 195 134 C195 134 188 130 188 124 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "cookie", "label": "Kurabiye", "svg": "<circle cx=\"115\" cy=\"232\" r=\"14\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "spoon", "label": "Kaşık", "svg": "<line x1=\"225\" y1=\"125\" x2=\"255\" y2=\"95\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}], "s5": "<ellipse cx=\"195\" cy=\"248\" rx=\"75\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "pizza", "title": "Dilim Pizza", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-red-500 to-amber-500", "desc": "Üçgen dilim, kabarık hamur kenarı ve eriyen peynir çiz.", "s1": "<polygon points=\"120,85 280,115 160,255\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M122 85 Q205 72 282 115 L162 252 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><path d=\"M134 104 Q205 92 268 128\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "s3": "<circle cx=\"178\" cy=\"138\" r=\"13\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><circle cx=\"218\" cy=\"148\" r=\"11\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><circle cx=\"176\" cy=\"188\" r=\"12\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/>", "choices": [{"id": "melt", "label": "Eriyen Peynir", "svg": "<path d=\"M152 210 Q145 230 155 234 Q162 230 160 218\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "basil", "label": "Fesleğen", "svg": "<ellipse cx=\"198\" cy=\"165\" rx=\"9\" ry=\"5\" transform=\"rotate(-30 198 165)\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "olive", "label": "Zeytin", "svg": "<circle cx=\"155\" cy=\"135\" r=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><circle cx=\"195\" cy=\"205\" r=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}], "s5": "<ellipse cx=\"185\" cy=\"260\" rx=\"50\" ry=\"5\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "icecream", "title": "Dondurma Külahı", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-rose-400 to-amber-400", "desc": "Çapraz taramalı külah ve iki top dondurma çiz.", "s1": "<polygon points=\"155,155 245,155 200,260\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><circle cx=\"200\" cy=\"130\" r=\"38\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<polygon points=\"155,155 245,155 200,260\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><path d=\"M154 155 C145 125 170 105 200 105 C230 105 255 125 246 155\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M168 112 C168 78 232 78 232 112\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><line x1=\"168\" y1=\"165\" x2=\"220\" y2=\"215\" stroke=\"#64748b\" stroke-width=\"1.8\"/><line x1=\"232\" y1=\"165\" x2=\"180\" y2=\"215\" stroke=\"#64748b\" stroke-width=\"1.8\"/>", "choices": [{"id": "wafer", "label": "Gofret Çubuk", "svg": "<rect x=\"218\" y=\"58\" width=\"12\" height=\"36\" transform=\"rotate(20 218 58)\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "sauce", "label": "Çikolata Sos", "svg": "<path d=\"M172 95 Q182 112 192 98 Q202 115 212 96\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}, {"id": "cherry", "label": "Kiraz", "svg": "<circle cx=\"200\" cy=\"70\" r=\"9\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"266\" rx=\"35\" ry=\"5\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "avocado", "title": "Avokado", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-lime-500 to-emerald-600", "desc": "Yarım kesilmiş avokado formu ve ortasındaki parlak çekirdeği çiz.", "s1": "<ellipse cx=\"200\" cy=\"155\" rx=\"56\" ry=\"78\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M200 70 C165 70 158 115 145 148 C132 182 145 235 200 235 C255 235 268 182 255 148 C242 115 235 70 200 70 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<circle cx=\"200\" cy=\"180\" r=\"28\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M188 166 A16 16 0 0 1 206 162\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "choices": [{"id": "kawaii", "label": "Sevimli Yüz", "svg": "<circle cx=\"188\" cy=\"128\" r=\"3\" fill=\"#4f46e5\"/><circle cx=\"212\" cy=\"128\" r=\"3\" fill=\"#4f46e5\"/><path d=\"M194 136 Q200 142 206 136\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "leaf", "label": "Sap Yaprağı", "svg": "<path d=\"M200 70 Q218 48 232 62 Q216 74 200 70 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "slice", "label": "İkinci Dilim", "svg": "<path d=\"M268 170 A35 55 0 0 1 268 230\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"244\" rx=\"52\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "croissant", "title": "Kruvasan", "category": "Yiyecekler", "level": "Orta", "accent": "from-amber-400 to-orange-500", "desc": "Hilal formunda katmanlı fırın ürünü ve kabuk dokusu çiz.", "s1": "<path d=\"M95 185 Q200 100 305 185 Q200 155 95 185\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M95 182 C115 125 285 125 305 182 C290 198 255 185 235 178 C215 185 185 185 165 178 C145 185 110 198 95 182 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M172 136 Q165 160 168 178 M228 136 Q235 160 232 178 M136 148 Q132 168 136 184 M264 148 Q268 168 264 184\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/>", "choices": [{"id": "butter", "label": "Tereyağı", "svg": "<rect x=\"175\" y=\"210\" width=\"50\" height=\"22\" rx=\"3\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "crumbs", "label": "Kırıntılar", "svg": "<circle cx=\"145\" cy=\"212\" r=\"2.5\" fill=\"#4f46e5\"/><circle cx=\"252\" cy=\"215\" r=\"2.5\" fill=\"#4f46e5\"/><circle cx=\"265\" cy=\"206\" r=\"2\" fill=\"#4f46e5\"/>"}, {"id": "jam", "label": "Reçel Kavanozu", "svg": "<rect x=\"280\" y=\"205\" width=\"32\" height=\"36\" rx=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"198\" rx=\"95\" ry=\"7\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "watermelon", "title": "Karpuz Dilimi", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-rose-500 to-emerald-500", "desc": "Yarım daire formunda ferahlatıcı bir karpuz dilimi çiz.", "s1": "<path d=\"M90 135 A110 110 0 0 0 310 135 Z\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M90 135 A110 110 0 0 0 310 135 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M104 135 A96 96 0 0 0 296 135\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/>", "s3": "<ellipse cx=\"158\" cy=\"172\" rx=\"3\" ry=\"6\" fill=\"#1e293b\"/><ellipse cx=\"200\" cy=\"192\" rx=\"3\" ry=\"6\" fill=\"#1e293b\"/><ellipse cx=\"242\" cy=\"172\" rx=\"3\" ry=\"6\" fill=\"#1e293b\"/><ellipse cx=\"180\" cy=\"158\" rx=\"3\" ry=\"6\" fill=\"#1e293b\"/><ellipse cx=\"220\" cy=\"158\" rx=\"3\" ry=\"6\" fill=\"#1e293b\"/>", "choices": [{"id": "bite", "label": "Isırık İzi", "svg": "<path d=\"M175 135 A18 18 0 0 0 225 135\" fill=\"#ffffff\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "stick", "label": "Dondurma Çubuğu", "svg": "<rect x=\"192\" y=\"242\" width=\"16\" height=\"32\" rx=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "drops", "label": "Su Damlaları", "svg": "<circle cx=\"135\" cy=\"155\" r=\"3\" fill=\"#4f46e5\"/><circle cx=\"262\" cy=\"152\" r=\"3\" fill=\"#4f46e5\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"252\" rx=\"65\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "donut", "title": "Soslu Donut", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-pink-500 to-amber-400", "desc": "İç içe iki elipsle hacimli bir donut ve akışkan sos çiz.", "s1": "<ellipse cx=\"200\" cy=\"155\" rx=\"82\" ry=\"62\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><ellipse cx=\"200\" cy=\"155\" rx=\"28\" ry=\"20\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"4,4\"/>", "s2": "<ellipse cx=\"200\" cy=\"155\" rx=\"82\" ry=\"62\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><ellipse cx=\"200\" cy=\"155\" rx=\"28\" ry=\"20\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M122 162 Q145 182 165 162 Q185 185 205 168 Q228 185 248 164 Q268 178 278 160\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "sprinkles", "label": "Renkli Süs", "svg": "<line x1=\"150\" y1=\"125\" x2=\"162\" y2=\"120\" stroke=\"#4f46e5\" stroke-width=\"3\"/><line x1=\"235\" y1=\"120\" x2=\"246\" y2=\"128\" stroke=\"#4f46e5\" stroke-width=\"3\"/><line x1=\"195\" y1=\"108\" x2=\"208\" y2=\"112\" stroke=\"#4f46e5\" stroke-width=\"3\"/>"}, {"id": "drizzle", "label": "Çizgi Sos", "svg": "<path d=\"M140 135 Q160 115 180 132 T220 128 T260 135\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bite", "label": "Isırılmış", "svg": "<circle cx=\"268\" cy=\"122\" r=\"18\" fill=\"#ffffff\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"226\" rx=\"75\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "apple", "title": "Parlak Elma", "category": "Yiyecekler", "level": "Başlangıç", "accent": "from-red-500 to-rose-600", "desc": "Klasik natürmort elma formu ve ışık yansıması çalış.", "s1": "<circle cx=\"200\" cy=\"160\" r=\"65\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M200 105 C165 88 128 115 132 162 C136 205 168 232 195 224 C200 222 200 222 205 224 C232 232 264 205 268 162 C272 115 235 88 200 105 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M200 108 Q202 82 214 70\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M204 88 Q232 72 242 92 Q220 102 204 88 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.4\"/><path d=\"M155 130 Q148 152 154 168\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "choices": [{"id": "worm", "label": "Minik Tırtıl", "svg": "<path d=\"M242 152 Q265 142 268 158\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"3\"/><circle cx=\"270\" cy=\"158\" r=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "basket", "label": "İkinci Elma", "svg": "<circle cx=\"278\" cy=\"195\" r=\"28\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "drops", "label": "Su Damlası", "svg": "<circle cx=\"172\" cy=\"182\" r=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"236\" rx=\"58\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "pineapple", "title": "Ananas", "category": "Yiyecekler", "level": "Orta", "accent": "from-amber-400 to-emerald-500", "desc": "Çapraz baklava dokusu ve taç yapraklarla ananas çiz.", "s1": "<ellipse cx=\"200\" cy=\"182\" rx=\"52\" ry=\"64\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<ellipse cx=\"200\" cy=\"182\" rx=\"52\" ry=\"64\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M180 120 Q165 70 150 85 Q172 95 190 118 M200 118 Q200 55 200 55 Q212 85 208 118 M220 120 Q235 70 250 85 Q228 95 210 118\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "s3": "<path d=\"M155 155 L235 215 M152 185 L215 235 M172 130 L248 188 M245 155 L165 215 M248 185 L185 235 M228 130 L152 188\" stroke=\"#64748b\" stroke-width=\"1.8\"/>", "choices": [{"id": "sunglasses", "label": "Güneş Gözlüğü", "svg": "<rect x=\"165\" y=\"160\" width=\"28\" height=\"16\" rx=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><rect x=\"207\" y=\"160\" width=\"28\" height=\"16\" rx=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><line x1=\"193\" y1=\"166\" x2=\"207\" y2=\"166\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}, {"id": "straw", "label": "Pipet", "svg": "<polyline points=\"235,120 265,75 282,78\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"3\"/>"}, {"id": "slices", "label": "Halka Dilim", "svg": "<circle cx=\"285\" cy=\"222\" r=\"18\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><circle cx=\"285\" cy=\"222\" r=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"252\" rx=\"50\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "camera", "title": "Retro Fotoğraf Makinesi", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-slate-600 to-indigo-700", "desc": "Dikdörtgen gövde ve iç içe lens halkalarıyla retro makine çiz.", "s1": "<rect x=\"110\" y=\"105\" width=\"180\" height=\"115\" rx=\"14\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<rect x=\"110\" y=\"105\" width=\"180\" height=\"115\" rx=\"14\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><rect x=\"135\" y=\"88\" width=\"42\" height=\"17\" rx=\"4\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><rect x=\"242\" y=\"95\" width=\"24\" height=\"10\" rx=\"3\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "s3": "<circle cx=\"200\" cy=\"162\" r=\"38\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><circle cx=\"200\" cy=\"162\" r=\"26\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><circle cx=\"200\" cy=\"162\" r=\"10\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"252\" y=\"120\" width=\"22\" height=\"14\" rx=\"3\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "strap", "label": "Askı İpi", "svg": "<path d=\"M110 135 Q85 160 110 195 M290 135 Q315 160 290 195\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}, {"id": "flash", "label": "Flaş Işığı", "svg": "<path d=\"M262 70 L272 85 M278 75 L282 90 M248 76 L256 88\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "glare", "label": "Lens Parlaması", "svg": "<path d=\"M184 148 A18 18 0 0 1 205 142\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"}], "s5": "<line x1=\"112\" y1=\"140\" x2=\"158\" y2=\"140\" stroke=\"#64748b\" stroke-width=\"2\"/><line x1=\"242\" y1=\"140\" x2=\"288\" y2=\"140\" stroke=\"#64748b\" stroke-width=\"2\"/>"}, {"id": "guitar", "title": "Akustik Gitar", "category": "Eşyalar", "level": "Orta", "accent": "from-amber-500 to-orange-600", "desc": "Sekiz rakamına benzeyen gövde ve uzun sap oranlarını çalış.", "s1": "<circle cx=\"200\" cy=\"155\" r=\"32\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><circle cx=\"200\" cy=\"210\" r=\"44\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M190 125 C160 128 158 165 178 178 C150 195 148 255 200 255 C252 255 250 195 222 178 C242 165 240 128 210 125 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<rect x=\"193\" y=\"48\" width=\"14\" height=\"78\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><rect x=\"189\" y=\"28\" width=\"22\" height=\"20\" rx=\"3\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><circle cx=\"200\" cy=\"158\" r=\"16\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><rect x=\"182\" y=\"212\" width=\"36\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "notes", "label": "Notalar", "svg": "<circle cx=\"120\" cy=\"95\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><line x1=\"126\" y1=\"95\" x2=\"126\" y2=\"68\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "strings", "label": "Teller", "svg": "<line x1=\"196\" y1=\"48\" x2=\"196\" y2=\"212\" stroke=\"#4f46e5\" stroke-width=\"1.2\"/><line x1=\"204\" y1=\"48\" x2=\"204\" y2=\"212\" stroke=\"#4f46e5\" stroke-width=\"1.2\"/>"}, {"id": "pick", "label": "Pena", "svg": "<polygon points=\"270,220 288,220 279,238\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"262\" rx=\"48\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "lamp", "title": "Masa Lambası", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-yellow-400 to-orange-500", "desc": "Konik abajur başlığı ve açılı kollarla masa lambası çiz.", "s1": "<ellipse cx=\"180\" cy=\"245\" rx=\"45\" ry=\"12\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<ellipse cx=\"180\" cy=\"245\" rx=\"45\" ry=\"12\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><polyline points=\"175,240 135,165 195,105\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "s3": "<polygon points=\"195,90 250,120 225,155 180,115\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><circle cx=\"222\" cy=\"138\" r=\"8\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "light", "label": "Işık Konisi", "svg": "<line x1=\"215\" y1=\"152\" x2=\"195\" y2=\"215\" stroke=\"#4f46e5\" stroke-width=\"1.8\" stroke-dasharray=\"4,4\"/><line x1=\"242\" y1=\"138\" x2=\"290\" y2=\"215\" stroke=\"#4f46e5\" stroke-width=\"1.8\" stroke-dasharray=\"4,4\"/>"}, {"id": "books", "label": "Kitaplar", "svg": "<rect x=\"240\" y=\"232\" width=\"55\" height=\"14\" rx=\"2\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "cord", "label": "Kablo", "svg": "<path d=\"M135 248 Q105 255 95 240\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<circle cx=\"135\" cy=\"165\" r=\"5\" fill=\"#1e293b\"/>"}, {"id": "backpack", "title": "Sırt Çantası", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-indigo-500 to-blue-600", "desc": "Ön cep, fermuar ve omuz askılarıyla okul çantası çiz.", "s1": "<rect x=\"135\" y=\"95\" width=\"130\" height=\"155\" rx=\"35\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<rect x=\"135\" y=\"95\" width=\"130\" height=\"155\" rx=\"35\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M180 95 C180 70 220 70 220 95\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"3\"/>", "s3": "<rect x=\"155\" y=\"170\" width=\"90\" height=\"62\" rx=\"14\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"165\" y1=\"188\" x2=\"235\" y2=\"188\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M135 150 Q115 170 135 225 M265 150 Q285 170 265 225\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "patch", "label": "Rozet", "svg": "<circle cx=\"200\" cy=\"140\" r=\"12\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "keychain", "label": "Anahtarlık", "svg": "<circle cx=\"165\" cy=\"202\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bottle", "label": "Matara", "svg": "<rect x=\"108\" y=\"185\" width=\"22\" height=\"45\" rx=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"256\" rx=\"62\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "cottage", "title": "Şirin Kulübe", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-amber-500 to-rose-500", "desc": "Üçgen çatı, taş baca ve bahçe çitiyle sıcak bir ev çiz.", "s1": "<rect x=\"135\" y=\"140\" width=\"130\" height=\"100\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<rect x=\"135\" y=\"140\" width=\"130\" height=\"100\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><polygon points=\"120,140 200,72 280,140\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/>", "s3": "<rect x=\"182\" y=\"182\" width=\"36\" height=\"58\" rx=\"18\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><rect x=\"150\" y=\"160\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><rect x=\"228\" y=\"160\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M235 102 L235 76 L252 76 L252 116\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "smoke", "label": "Baca Dumanı", "svg": "<path d=\"M244 68 Q255 52 242 40\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "fence", "label": "Bahçe Çiti", "svg": "<line x1=\"85\" y1=\"225\" x2=\"135\" y2=\"225\" stroke=\"#4f46e5\" stroke-width=\"2\"/><line x1=\"100\" y1=\"210\" x2=\"100\" y2=\"240\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><line x1=\"118\" y1=\"210\" x2=\"118\" y2=\"240\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}, {"id": "bush", "label": "Çalılar", "svg": "<path d=\"M265 240 Q275 218 292 228 Q305 220 310 240 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<line x1=\"75\" y1=\"240\" x2=\"325\" y2=\"240\" stroke=\"#64748b\" stroke-width=\"2\"/>"}, {"id": "bicycle", "title": "Bisiklet", "category": "Eşyalar", "level": "Orta", "accent": "from-cyan-500 to-indigo-600", "desc": "İki tekerlek arasındaki üçgen kadro geometrisini doğru kur.", "s1": "<circle cx=\"125\" cy=\"200\" r=\"42\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><circle cx=\"275\" cy=\"200\" r=\"42\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"125\" cy=\"200\" r=\"42\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><circle cx=\"275\" cy=\"200\" r=\"42\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<polygon points=\"125,200 195,200 248,140 165,140\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><line x1=\"195\" y1=\"200\" x2=\"160\" y2=\"125\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><line x1=\"275\" y1=\"200\" x2=\"242\" y2=\"118\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><line x1=\"148\" y1=\"125\" x2=\"174\" y2=\"125\" stroke=\"#1e293b\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M242 118 L260 112\" stroke=\"#1e293b\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "choices": [{"id": "basket", "label": "Ön Sepet", "svg": "<polygon points=\"256,130 286,130 282,154 260,154\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "spokes", "label": "Jant Telleri", "svg": "<line x1=\"125\" y1=\"162\" x2=\"125\" y2=\"238\" stroke=\"#4f46e5\" stroke-width=\"1.5\"/><line x1=\"87\" y1=\"200\" x2=\"163\" y2=\"200\" stroke=\"#4f46e5\" stroke-width=\"1.5\"/>"}, {"id": "bell", "label": "Zil", "svg": "<circle cx=\"250\" cy=\"108\" r=\"5\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<line x1=\"70\" y1=\"244\" x2=\"330\" y2=\"244\" stroke=\"#64748b\" stroke-width=\"2\"/>"}, {"id": "clock", "title": "Çalar Saat", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-rose-500 to-red-600", "desc": "Yuvarlak kadran, tepede iki çan ve akrep-yelkovan çiz.", "s1": "<circle cx=\"200\" cy=\"160\" r=\"62\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"200\" cy=\"160\" r=\"62\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><circle cx=\"200\" cy=\"160\" r=\"50\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"1.8\"/>", "s3": "<path d=\"M142 105 A20 20 0 0 1 172 88 Z M258 105 A20 20 0 0 0 228 88 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"200\" y1=\"160\" x2=\"200\" y2=\"124\" stroke=\"#1e293b\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"160\" x2=\"226\" y2=\"172\" stroke=\"#1e293b\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"162\" y1=\"212\" x2=\"148\" y2=\"232\" stroke=\"#1e293b\" stroke-width=\"3\"/><line x1=\"238\" y1=\"212\" x2=\"252\" y2=\"232\" stroke=\"#1e293b\" stroke-width=\"3\"/>", "choices": [{"id": "ring", "label": "Çalma Efekti", "svg": "<path d=\"M125 88 Q115 72 132 65 M275 88 Q285 72 268 65\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "ticks", "label": "Saat Çizgileri", "svg": "<line x1=\"200\" y1=\"114\" x2=\"200\" y2=\"120\" stroke=\"#4f46e5\" stroke-width=\"2\"/><line x1=\"200\" y1=\"200\" x2=\"200\" y2=\"206\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "hammer", "label": "Tepe Tokmak", "svg": "<line x1=\"200\" y1=\"98\" x2=\"200\" y2=\"82\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><circle cx=\"200\" cy=\"78\" r=\"4\" fill=\"#4f46e5\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"236\" rx=\"58\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "book", "title": "Açık Kitap", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-indigo-400 to-violet-600", "desc": "Simetrik kavisli sayfalarla açık duran bir kitap çiz.", "s1": "<line x1=\"200\" y1=\"95\" x2=\"200\" y2=\"225\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M200 108 Q145 88 92 108 L92 218 Q145 198 200 222 Q255 198 308 218 L308 108 Q255 88 200 108 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/>", "s3": "<line x1=\"200\" y1=\"108\" x2=\"200\" y2=\"222\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M84 116 L84 226 Q145 208 200 230 Q255 208 316 226 L316 116\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/>", "choices": [{"id": "lines", "label": "Yazı Satırları", "svg": "<line x1=\"112\" y1=\"132\" x2=\"180\" y2=\"128\" stroke=\"#4f46e5\" stroke-width=\"2\"/><line x1=\"112\" y1=\"150\" x2=\"180\" y2=\"146\" stroke=\"#4f46e5\" stroke-width=\"2\"/><line x1=\"220\" y1=\"128\" x2=\"288\" y2=\"132\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bookmark", "label": "Ayraç", "svg": "<polygon points=\"235,212 247,212 247,248 241,240 235,248\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "magic", "label": "Yıldızlar", "svg": "<circle cx=\"165\" cy=\"75\" r=\"4\" fill=\"#4f46e5\"/><circle cx=\"225\" cy=\"68\" r=\"5\" fill=\"#4f46e5\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"238\" rx=\"108\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.6\"/>"}, {"id": "mug", "title": "Kupa Bardak", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-teal-500 to-sky-600", "desc": "Silindir kupa gövdesine elips ağız ve kavisli kulp ekle.", "s1": "<rect x=\"140\" y=\"105\" width=\"110\" height=\"125\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<ellipse cx=\"195\" cy=\"105\" rx=\"55\" ry=\"15\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M140 105 L140 218 A55 15 0 0 0 250 218 L250 105\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M250 128 C286 128 286 196 250 196\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"3.2\"/>", "choices": [{"id": "smile", "label": "Güler Yüz", "svg": "<circle cx=\"178\" cy=\"162\" r=\"3.5\" fill=\"#4f46e5\"/><circle cx=\"212\" cy=\"162\" r=\"3.5\" fill=\"#4f46e5\"/><path d=\"M184 174 Q195 184 206 174\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "pattern", "label": "Dalga Desen", "svg": "<path d=\"M142 165 Q168 155 195 165 T248 165\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "marsh", "label": "Marshmallow", "svg": "<rect x=\"172\" y=\"96\" width=\"16\" height=\"12\" rx=\"3\" fill=\"#ffffff\" stroke=\"#4f46e5\" stroke-width=\"2\"/><rect x=\"200\" y=\"94\" width=\"16\" height=\"12\" rx=\"3\" fill=\"#ffffff\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"195\" cy=\"238\" rx=\"60\" ry=\"7\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}, {"id": "umbrella", "title": "Şemsiye", "category": "Eşyalar", "level": "Başlangıç", "accent": "from-sky-500 to-indigo-600", "desc": "Kubbe eğrisi ve dilimli bölmelerle şemsiye çizmeyi öğren.", "s1": "<path d=\"M95 160 A105 90 0 0 1 305 160\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><line x1=\"200\" y1=\"60\" x2=\"200\" y2=\"250\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M95 160 C95 85 305 85 305 160 Q270 148 235 160 Q200 148 165 160 Q130 148 95 160 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M200 72 L200 88 M200 154 L200 235 C200 252 178 252 178 238\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M200 88 Q165 115 165 160 M200 88 Q235 115 235 160\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "rain", "label": "Yağmur Damlası", "svg": "<line x1=\"95\" y1=\"75\" x2=\"88\" y2=\"92\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><line x1=\"295\" y1=\"78\" x2=\"288\" y2=\"95\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/><line x1=\"125\" y1=\"205\" x2=\"118\" y2=\"222\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "dots", "label": "Puantiye", "svg": "<circle cx=\"145\" cy=\"128\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"255\" cy=\"128\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "puddle", "label": "Su Birikintisi", "svg": "<ellipse cx=\"200\" cy=\"260\" rx=\"68\" ry=\"8\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M200 88 L200 154\" stroke=\"#64748b\" stroke-width=\"1.8\"/>"}, {"id": "rocket", "title": "Uzay Roketi", "category": "Uzay & Taşıt", "level": "Başlangıç", "accent": "from-indigo-600 to-purple-700", "desc": "Aerodinamik gövde, kanatçıklar ve alev püskürten roket çiz.", "s1": "<ellipse cx=\"200\" cy=\"145\" rx=\"34\" ry=\"78\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M200 58 C172 95 166 155 174 205 L226 205 C234 155 228 95 200 58 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M170 165 L142 208 L174 202 M230 165 L258 208 L226 202\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><circle cx=\"200\" cy=\"128\" r=\"16\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><path d=\"M185 205 Q200 262 215 205\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/>", "choices": [{"id": "stars", "label": "Yıldızlar", "svg": "<circle cx=\"110\" cy=\"85\" r=\"4\" fill=\"#4f46e5\"/><circle cx=\"290\" cy=\"105\" r=\"5\" fill=\"#4f46e5\"/><circle cx=\"105\" cy=\"175\" r=\"3\" fill=\"#4f46e5\"/>"}, {"id": "planet", "label": "Gezegen", "svg": "<circle cx=\"295\" cy=\"70\" r=\"16\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "smoke", "label": "Duman Bulutu", "svg": "<circle cx=\"180\" cy=\"252\" r=\"12\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"220\" cy=\"252\" r=\"12\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M174 100 L226 100\" stroke=\"#64748b\" stroke-width=\"2\"/>"}, {"id": "saturn", "title": "Satürn Gezegeni", "category": "Uzay & Taşıt", "level": "Orta", "accent": "from-amber-500 to-indigo-700", "desc": "Küre gezegenin etrafından geçen eğik halkayı perspektifle çiz.", "s1": "<circle cx=\"200\" cy=\"150\" r=\"48\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"200\" cy=\"150\" r=\"48\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M154 138 C90 148 92 178 200 178 C308 178 310 148 246 138\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/><path d=\"M156 155 C120 162 120 170 200 170 C280 170 280 162 244 155\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.8\"/>", "choices": [{"id": "moons", "label": "Uydular", "svg": "<circle cx=\"105\" cy=\"95\" r=\"8\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/><circle cx=\"295\" cy=\"205\" r=\"6\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "bands", "label": "Gaz Şeridi", "svg": "<path d=\"M158 132 Q200 142 242 132 M162 178 Q200 186 238 178\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "comet", "label": "Kuyruklu Yıldız", "svg": "<circle cx=\"305\" cy=\"82\" r=\"5\" fill=\"#4f46e5\"/><line x1=\"305\" y1=\"82\" x2=\"345\" y2=\"62\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<path d=\"M168 118 A40 40 0 0 1 225 115\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"5\" opacity=\"0.6\"/>"}, {"id": "balloon", "title": "Sıcak Hava Balonu", "category": "Uzay & Taşıt", "level": "Başlangıç", "accent": "from-orange-400 to-rose-500", "desc": "Ampul formunda balon, dikey şeritler ve asılı sepet çiz.", "s1": "<circle cx=\"200\" cy=\"122\" r=\"62\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/><rect x=\"182\" y=\"218\" width=\"36\" height=\"28\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"4,4\"/>", "s2": "<path d=\"M200 58 C145 58 135 128 176 190 L224 190 C265 128 255 58 200 58 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<rect x=\"182\" y=\"218\" width=\"36\" height=\"28\" rx=\"3\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><line x1=\"180\" y1=\"190\" x2=\"185\" y2=\"218\" stroke=\"#1e293b\" stroke-width=\"2\"/><line x1=\"220\" y1=\"190\" x2=\"215\" y2=\"218\" stroke=\"#1e293b\" stroke-width=\"2\"/><path d=\"M200 58 C172 95 172 150 188 190 M200 58 C228 95 228 150 212 190\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "clouds", "label": "Bulutlar", "svg": "<path d=\"M75 135 Q88 118 105 128 Q118 118 128 135 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "flags", "label": "Bayrak", "svg": "<polygon points=\"200,40 222,48 200,56\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "stripes", "label": "Yatay Şerit", "svg": "<path d=\"M142 122 Q200 132 258 122\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<line x1=\"200\" y1=\"58\" x2=\"200\" y2=\"190\" stroke=\"#64748b\" stroke-width=\"1.5\"/>"}, {"id": "sailboat", "title": "Yelkenli Tekne", "category": "Uzay & Taşıt", "level": "Başlangıç", "accent": "from-sky-400 to-blue-600", "desc": "İki üçgen yelken ve deniz dalgalarıyla yelkenli çiz.", "s1": "<polygon points=\"115,205 285,205 255,240 145,240\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<polygon points=\"115,205 285,205 255,240 145,240\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><line x1=\"200\" y1=\"205\" x2=\"200\" y2=\"68\" stroke=\"#1e293b\" stroke-width=\"3\"/>", "s3": "<polygon points=\"200,72 200,192 272,192\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><polygon points=\"195,92 195,192 135,192\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/>", "choices": [{"id": "flag", "label": "Flama", "svg": "<polygon points=\"200,56 226,64 200,72\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "waves", "label": "Dalgalar", "svg": "<path d=\"M75 245 Q105 235 135 245 T195 245 T255 245 T315 245\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}, {"id": "sun", "label": "Güneş", "svg": "<circle cx=\"105\" cy=\"85\" r=\"18\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<line x1=\"165\" y1=\"222\" x2=\"235\" y2=\"222\" stroke=\"#64748b\" stroke-width=\"1.8\"/>"}, {"id": "sphere", "title": "Küre Işık-Gölge", "category": "Gölgelendirme", "level": "Orta", "accent": "from-slate-500 to-slate-800", "desc": "Işık kaynağına göre küre üzerinde gölge geçişi ve düşen gölge çalış.", "s1": "<circle cx=\"195\" cy=\"145\" r=\"65\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<circle cx=\"195\" cy=\"145\" r=\"65\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<path d=\"M155 112 A42 42 0 0 1 190 95\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><path d=\"M145 182 Q195 205 248 165\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.8\" stroke-dasharray=\"4,4\"/>", "choices": [{"id": "hatch", "label": "Çapraz Tarama", "svg": "<path d=\"M180 190 L240 150 M195 200 L250 162 M210 205 L252 178\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "arrow", "label": "Işık Yönü", "svg": "<line x1=\"95\" y1=\"65\" x2=\"132\" y2=\"95\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/><polyline points=\"122,95 132,95 132,85\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.5\"/>"}, {"id": "horizon", "label": "Masa Çizgisi", "svg": "<line x1=\"65\" y1=\"195\" x2=\"335\" y2=\"195\" stroke=\"#4f46e5\" stroke-width=\"1.8\"/>"}], "s5": "<ellipse cx=\"235\" cy=\"212\" rx=\"72\" ry=\"12\" fill=\"#cbd5e1\" opacity=\"0.8\"/>"}, {"id": "diamond", "title": "Kristal Elmas", "category": "Gölgelendirme", "level": "Orta", "accent": "from-cyan-400 to-indigo-600", "desc": "Keskin yüzey fasetleri ve parlak-koyu kontrastla elmas çiz.", "s1": "<polygon points=\"140,105 260,105 295,148 200,250 105,148\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<polygon points=\"140,105 260,105 295,148 200,250 105,148\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/>", "s3": "<line x1=\"105\" y1=\"148\" x2=\"295\" y2=\"148\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><polyline points=\"140,105 162,148 200,105 238,148 260,105\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2\"/><line x1=\"162\" y1=\"148\" x2=\"200\" y2=\"250\" stroke=\"#1e293b\" stroke-width=\"2\"/><line x1=\"238\" y1=\"148\" x2=\"200\" y2=\"250\" stroke=\"#1e293b\" stroke-width=\"2\"/>", "choices": [{"id": "sparkles", "label": "Parıltılar", "svg": "<path d=\"M115 78 L120 92 L134 97 L120 102 L115 116 L110 102 L96 97 L110 92 Z\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "facet", "label": "Koyu Yüzey", "svg": "<polygon points=\"238,148 295,148 200,250\" fill=\"#4f46e5\" opacity=\"0.2\"/>"}, {"id": "ring", "label": "Yüzük Halkası", "svg": "<circle cx=\"200\" cy=\"215\" r=\"45\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2.2\"/>"}], "s5": "<polygon points=\"200,148 238,148 200,250\" fill=\"#cbd5e1\" opacity=\"0.5\"/>"}, {"id": "bottle", "title": "Cam Şişe", "category": "Gölgelendirme", "level": "İleri", "accent": "from-emerald-500 to-teal-700", "desc": "Simetrik cam şişe ve dikey ışık yansımalarını çalış.", "s1": "<line x1=\"200\" y1=\"55\" x2=\"200\" y2=\"250\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"5,5\"/>", "s2": "<path d=\"M185 65 L215 65 L215 105 C238 118 242 135 242 155 L242 238 A42 10 0 0 1 158 238 L158 155 C158 135 162 118 185 105 Z\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.8\"/>", "s3": "<rect x=\"182\" y=\"55\" width=\"36\" height=\"10\" rx=\"2\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"2.2\"/><line x1=\"170\" y1=\"150\" x2=\"170\" y2=\"225\" stroke=\"#64748b\" stroke-width=\"3\" stroke-linecap=\"round\"/>", "choices": [{"id": "liquid", "label": "İçindeki Sıvı", "svg": "<ellipse cx=\"200\" cy=\"185\" rx=\"40\" ry=\"8\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "label", "label": "Etiket", "svg": "<rect x=\"168\" y=\"162\" width=\"64\" height=\"44\" rx=\"4\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}, {"id": "cork", "label": "Mantar Tıpa", "svg": "<polygon points=\"186,42 214,42 210,55 190,55\" fill=\"none\" stroke=\"#4f46e5\" stroke-width=\"2\"/>"}], "s5": "<ellipse cx=\"200\" cy=\"248\" rx=\"48\" ry=\"6\" fill=\"#cbd5e1\" opacity=\"0.7\"/>"}];
+    EXTRA_LESSONS_COMPACT.forEach((item) => {
+      const l1 = item.s1;
+      const l2 = item.s2;
+      const l3 = l2 + item.s3;
+      const l4 = l3;
+      const l5 = l3 + item.s5;
+      LESSONS.push({
+        id: item.id,
+        title: item.title,
+        category: item.category,
+        level: item.level,
+        duration: '5 Adım',
+        accent: item.accent,
+        description: item.desc,
+        steps: [
+          {
+            title: '1. Temel Kılavuz Şekilleri',
+            desc: 'Önce oranları doğru oturtmak için kesikli çizgilerle gösterilen temel geometrik formları hafifçe çiz.',
+            tip: 'Kalemi çok bastırmadan serbest bilek hareketleriyle çiz.',
+            svg: l1
+          },
+          {
+            title: '2. Ana Dış Hatlar',
+            desc: 'Kılavuz şekilleri referans alarak ana silueti ve dış konturları belirginleştir.',
+            tip: 'Tek seferde uzun çizgiler yerine kısa, kontrollü yaylar kullanabilirsin.',
+            svg: l2
+          },
+          {
+            title: '3. İç Detaylar ve Karakter',
+            desc: 'Yüz ifadeleri, çizgiler ve karakteristik detayları ekleyerek çizimi canlandır.',
+            tip: 'Simetrik parçalarda iki tarafın yüksekliğini göz hizasıyla kontrol et.',
+            svg: l3
+          },
+          {
+            title: '4. Yaratıcı Seçim: Kendi Dokunuşun',
+            desc: 'Çizimini kişiselleştirmek için aşağıdan bir ekstra detay seç ve resmine ekle.',
+            tip: 'Dilersen kendi hayal gücünden farklı nesneler de ekleyebilirsin.',
+            creativeChoices: item.choices.map((c) => ({ id: c.id, label: c.label, extraSvg: c.svg })),
+            svg: l4
+          },
+          {
+            title: '5. Gölgelendirme ve Son Dokunuş',
+            desc: 'Zemin gölgesi ve hafif tonlamalar ekleyerek çizimine derinlik kazandır.',
+            tip: 'Gölge aracını seçip düşük opaklıkla yumuşak geçişler yap.',
+            svg: l5
+          }
+        ]
+      });
+    });
+
+    // =========================================================
+    // 2. APP STATE & SAFE STORAGE
+    // =========================================================
+    const STORAGE_KEY = 'cizim_atolyem_v1';
+    let state = {
+      activeView: 'courses',
+      selectedCategory: 'Tümü',
+      searchQuery: '',
+      currentLessonId: 'squirrel',
+      currentStepIndex: 0,
+      selectedChoiceId: null,
+      studioMode: 'digital', // 'digital' | 'paper'
+      ghostEnabled: true,
+      tool: 'pencil', // 'pencil' | 'shade' | 'eraser'
+      color: '#1e293b',
+      brushSize: 3,
+      completedLessons: [],
+      journal: [], // { id, lessonId, title, date, dataUrl, mode }
+      uploadedPaperDataUrl: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.completedLessons)) state.completedLessons = parsed.completedLessons;
+          if (Array.isArray(parsed.journal)) state.journal = parsed.journal;
+        }
+      } catch (e) {
+        // Fallback silently to in-memory state
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          completedLessons: state.completedLessons,
+          journal: state.journal
+        }));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================
+    // 3. CANVAS ENGINE (Pointer Events + Undo Stack)
+    // =========================================================
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let undoStack = [];
+
+    function resizeCanvasPreserve() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      // Save existing pixels if canvas already has content
+      let tempCanvas = null;
+      if (canvas.width > 0 && canvas.height > 0) {
+        tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        tempCanvas.getContext('2d').drawImage(canvas, 0, 0);
+      }
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (tempCanvas) {
+        ctx.drawImage(tempCanvas, 0, 0, rect.width, rect.height);
+      }
+    }
+
+    function pushUndoSnapshot() {
+      if (canvas.width === 0 || canvas.height === 0) return;
+      if (undoStack.length >= 25) undoStack.shift();
+      undoStack.push(canvas.toDataURL('image/png'));
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.studioMode !== 'digital') return;
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      pushUndoSnapshot();
+      isDrawing = true;
+      const pos = getPointerPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+      drawSegment(pos.x, pos.y, pos.x + 0.1, pos.y + 0.1);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const pos = getPointerPos(e);
+      drawSegment(lastX, lastY, pos.x, pos.y);
+      lastX = pos.x;
+      lastY = pos.y;
+    });
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+    canvas.addEventListener('pointerup', stopDrawing);
+    canvas.addEventListener('pointercancel', stopDrawing);
+
+    function drawSegment(x1, y1, x2, y2) {
+      ctx.save();
+      if (state.tool === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+        ctx.lineWidth = state.brushSize * 2.2;
+      } else if (state.tool === 'shade') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = state.color;
+        ctx.globalAlpha = 0.14;
+        ctx.lineWidth = state.brushSize * 3.2;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = state.color;
+        ctx.globalAlpha = 0.92;
+        ctx.lineWidth = state.brushSize;
+      }
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function clearCanvas() {
+      pushUndoSnapshot();
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+    }
+
+    function undoCanvas() {
+      if (undoStack.length === 0) {
+        showToast('Geri alınacak hamle yok.');
+        return;
+      }
+      const prevUrl = undoStack.pop();
+      const img = new Image();
+      img.onload = () => {
+        const rect = canvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      };
+      img.src = prevUrl;
+    }
+
+    function exportCompositePng() {
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = canvas.width || 800;
+      exportCanvas.height = canvas.height || 600;
+      const ectx = exportCanvas.getContext('2d');
+      ectx.fillStyle = '#ffffff';
+      ectx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      ectx.drawImage(canvas, 0, 0, exportCanvas.width, exportCanvas.height);
+      return exportCanvas.toDataURL('image/png');
+    }
+
+    // =========================================================
+    // 4. UI RENDERING & NAVIGATION
+    // =========================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    function switchView(viewName) {
+      state.activeView = viewName;
+      ['courses', 'studio', 'journal'].forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === viewName) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = active
+          ? 'nav-tab px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700'
+          : 'nav-tab px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+      });
+
+      if (viewName === 'studio') {
+        requestAnimationFrame(() => resizeCanvasPreserve());
+      } else if (viewName === 'journal') {
+        renderJournal();
+      } else if (viewName === 'courses') {
+        renderCourses();
+      }
+    }
+
+    function renderCourses() {
+      const doneCount = state.completedLessons.length;
+      const total = LESSONS.length;
+      document.getElementById('progressText').textContent = `${doneCount} / ${total} Ders`;
+      document.getElementById('progressBar').style.width = `${Math.round((doneCount / total) * 100)}%`;
+      document.getElementById('journalCountBadge').textContent = state.journal.length;
+
+      const q = (state.searchQuery || '').trim().toLowerCase();
+      const filtered = LESSONS.filter((l) => {
+        const catMatch = state.selectedCategory === 'Tümü' || l.category === state.selectedCategory;
+        const textMatch = !q || l.title.toLowerCase().includes(q) || l.description.toLowerCase().includes(q) || l.category.toLowerCase().includes(q);
+        return catMatch && textMatch;
+      });
+
+      const grid = document.getElementById('courseGrid');
+      grid.innerHTML = filtered.map((lesson) => {
+        const lastStepSvg = lesson.steps[lesson.steps.length - 1].svg;
+        const isDone = state.completedLessons.includes(lesson.id);
+        return `
+          <div class="group bg-white rounded-2xl border border-indigo-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
+            <div class="relative h-44 bg-gradient-to-br ${lesson.accent} p-3 flex items-center justify-center">
+              <div class="w-full h-full bg-white/95 rounded-xl p-2 flex items-center justify-center shadow-inner">
+                <svg viewBox="0 0 400 300" class="w-full h-full">${lastStepSvg}</svg>
+              </div>
+              ${isDone ? `<span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold shadow">Tamamlandı</span>` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-600">
+                  <span>${lesson.category}</span>
+                  <span class="text-slate-400">${lesson.duration} • ${lesson.level}</span>
+                </div>
+                <h3 class="font-bold text-base text-indigo-950">${lesson.title}</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">${lesson.description}</p>
+              </div>
+              <button data-start-lesson="${lesson.id}" class="w-full py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center justify-center gap-1.5">
+                <span>${isDone ? 'Tekrar Çiz' : 'Derse Başla'}</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-start-lesson]').forEach((btn) => {
+        btn.addEventListener('click', () => startLesson(btn.dataset.startLesson));
+      });
+      lucide.createIcons();
+    }
+
+    function startLesson(lessonId) {
+      state.currentLessonId = lessonId;
+      state.currentStepIndex = 0;
+      const lesson = LESSONS.find((l) => l.id === lessonId);
+      const creativeStep = lesson.steps.find((s) => s.creativeChoices);
+      state.selectedChoiceId = creativeStep ? creativeStep.creativeChoices[0].id : null;
+      undoStack = [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      state.uploadedPaperDataUrl = null;
+      document.getElementById('paperFeedbackArea').classList.add('hidden');
+      switchView('studio');
+      renderStudioStep();
+    }
+
+    function renderStudioStep() {
+      const lesson = LESSONS.find((l) => l.id === state.currentLessonId);
+      const step = lesson.steps[state.currentStepIndex];
+      const total = lesson.steps.length;
+
+      document.getElementById('studioLessonTitle').textContent = lesson.title;
+      document.getElementById('studioLevelBadge').textContent = lesson.level;
+      document.getElementById('studioStepCounter').textContent = `Adım ${state.currentStepIndex + 1} / ${total}`;
+
+      // Step dots
+      const dotsEl = document.getElementById('stepDots');
+      dotsEl.innerHTML = lesson.steps.map((_, idx) => {
+        const active = idx === state.currentStepIndex;
+        const passed = idx < state.currentStepIndex;
+        const cls = active
+          ? 'h-2 flex-1 rounded-full bg-indigo-600 transition-all'
+          : passed
+          ? 'h-2 flex-1 rounded-full bg-emerald-400 cursor-pointer'
+          : 'h-2 flex-1 rounded-full bg-slate-200 cursor-pointer';
+        return `<button data-jump-step="${idx}" class="${cls}" title="Adım ${idx + 1}"></button>`;
+      }).join('');
+      dotsEl.querySelectorAll('[data-jump-step]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.currentStepIndex = Number(b.dataset.jumpStep);
+          renderStudioStep();
+        });
+      });
+
+      // Resolve SVG with creative choice if present
+      let svgContent = step.svg;
+      const choiceBox = document.getElementById('creativeChoiceBox');
+      const choiceOptions = document.getElementById('creativeChoiceOptions');
+
+      if (step.creativeChoices) {
+        choiceBox.classList.remove('hidden');
+        const chosen = step.creativeChoices.find((c) => c.id === state.selectedChoiceId) || step.creativeChoices[0];
+        svgContent += chosen.extraSvg;
+        choiceOptions.innerHTML = step.creativeChoices.map((c) => {
+          const selected = c.id === chosen.id;
+          return `
+            <button data-choice="${c.id}" class="px-2 py-2 rounded-xl text-xs font-semibold border transition ${selected ? 'bg-violet-600 text-white border-violet-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              ${c.label}
+            </button>
+          `;
+        }).join('');
+        choiceOptions.querySelectorAll('[data-choice]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedChoiceId = btn.dataset.choice;
+            renderStudioStep();
+          });
+        });
+      } else {
+        choiceBox.classList.add('hidden');
+      }
+
+      document.getElementById('stepGuideSvg').innerHTML = svgContent;
+      document.getElementById('ghostGuideSvg').innerHTML = svgContent;
+      document.getElementById('stepTitle').textContent = step.title;
+      document.getElementById('stepDesc').textContent = step.desc;
+      document.getElementById('stepTip').textContent = step.tip;
+
+      document.getElementById('prevStepBtn').disabled = state.currentStepIndex === 0;
+      const nextBtn = document.getElementById('nextStepBtn');
+      if (state.currentStepIndex === total - 1) {
+        nextBtn.innerHTML = `<span>Dersi Tamamla</span><i data-lucide="check" class="w-4 h-4"></i>`;
+      } else {
+        nextBtn.innerHTML = `<span>Sonraki Adım</span><i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+      }
+      lucide.createIcons();
+    }
+
+    function completeLessonAndSave(dataUrl, mode) {
+      const lesson = LESSONS.find((l) => l.id === state.currentLessonId);
+      if (!state.completedLessons.includes(lesson.id)) {
+        state.completedLessons.push(lesson.id);
+      }
+      state.journal.unshift({
+        id: Date.now().toString(),
+        lessonId: lesson.id,
+        title: lesson.title,
+        date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        dataUrl,
+        mode
+      });
+      saveState();
+      document.getElementById('journalCountBadge').textContent = state.journal.length;
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+      }
+      showToast(`${lesson.title} günlüğüne kaydedildi!`);
+    }
+
+    function renderJournal() {
+      document.getElementById('journalCountBadge').textContent = state.journal.length;
+      const emptyEl = document.getElementById('journalEmptyState');
+      const grid = document.getElementById('journalGrid');
+
+      if (state.journal.length === 0) {
+        emptyEl.classList.remove('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      grid.innerHTML = state.journal.map((item) => `
+        <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm overflow-hidden flex flex-col">
+          <button data-preview-id="${item.id}" class="relative h-48 bg-slate-50 p-2 flex items-center justify-center overflow-hidden group">
+            <img src="${item.dataUrl}" alt="${item.title}" class="max-h-full max-w-full object-contain rounded-lg group-hover:scale-[1.02] transition" />
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/90 text-[11px] font-semibold text-slate-700 shadow-sm">
+              ${item.mode === 'paper' ? 'Kağıt Çizimi' : 'Dijital Çizim'}
+            </span>
+          </button>
+          <div class="p-4 flex items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-sm text-indigo-950">${item.title}</h4>
+              <p class="text-xs text-slate-500">${item.date}</p>
+            </div>
+            <div class="flex items-center gap-1">
+              <a href="${item.dataUrl}" download="cizim-${item.lessonId}.png" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="İndir">
+                <i data-lucide="download" class="w-4 h-4"></i>
+              </a>
+              <button data-delete-id="${item.id}" class="p-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600" title="Sil">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-preview-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = state.journal.find((j) => j.id === btn.dataset.previewId);
+          if (!item) return;
+          document.getElementById('modalTitle').textContent = item.title;
+          document.getElementById('modalDate').textContent = item.date;
+          document.getElementById('modalImg').src = item.dataUrl;
+          document.getElementById('journalModal').classList.remove('hidden');
+          document.getElementById('journalModal').classList.add('flex');
+        });
+      });
+
+      grid.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.journal = state.journal.filter((j) => j.id !== btn.dataset.deleteId);
+          saveState();
+          renderJournal();
+          showToast('Çizim günlükten silindi.');
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // 5. EVENT BINDINGS
+    // =========================================================
+    document.getElementById('brandBtn').addEventListener('click', () => switchView('courses'));
+    document.getElementById('backToCoursesBtn').addEventListener('click', () => switchView('courses'));
+    document.getElementById('goDrawBtn').addEventListener('click', () => switchView('courses'));
+
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    document.getElementById('lessonSearchInput').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderCourses();
+    });
+
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedCategory = btn.dataset.cat;
+        document.querySelectorAll('.cat-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-indigo-600 text-white shadow-sm transition'
+            : 'cat-btn px-3.5 py-1.5 rounded-full text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition';
+        });
+        renderCourses();
+      });
+    });
+
+    document.getElementById('prevStepBtn').addEventListener('click', () => {
+      if (state.currentStepIndex > 0) {
+        state.currentStepIndex--;
+        renderStudioStep();
+      }
+    });
+
+    document.getElementById('nextStepBtn').addEventListener('click', () => {
+      const lesson = LESSONS.find((l) => l.id === state.currentLessonId);
+      if (state.currentStepIndex < lesson.steps.length - 1) {
+        state.currentStepIndex++;
+        renderStudioStep();
+      } else {
+        if (state.studioMode === 'digital') {
+          completeLessonAndSave(exportCompositePng(), 'digital');
+        } else if (state.uploadedPaperDataUrl) {
+          completeLessonAndSave(state.uploadedPaperDataUrl, 'paper');
+        } else {
+          showToast('Harika! Şimdi çizimini günlüğe kaydedebilirsin.');
+        }
+      }
+    });
+
+    // Studio Mode Switch
+    document.getElementById('modeDigitalBtn').addEventListener('click', () => {
+      state.studioMode = 'digital';
+      document.getElementById('digitalPanel').classList.remove('hidden');
+      document.getElementById('paperPanel').classList.add('hidden');
+      document.getElementById('modeDigitalBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5';
+      document.getElementById('modePaperBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+      requestAnimationFrame(() => resizeCanvasPreserve());
+    });
+
+    document.getElementById('modePaperBtn').addEventListener('click', () => {
+      state.studioMode = 'paper';
+      document.getElementById('digitalPanel').classList.add('hidden');
+      document.getElementById('paperPanel').classList.remove('hidden');
+      document.getElementById('modePaperBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5';
+      document.getElementById('modeDigitalBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+    });
+
+    // Tools, Colors, Size, Ghost
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tool = btn.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white flex items-center gap-1.5 transition'
+            : 'tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition';
+        });
+      });
+    });
+
+    document.querySelectorAll('.color-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.color = btn.dataset.color;
+        document.querySelectorAll('.color-btn').forEach((b) => b.classList.remove('ring-2', 'ring-offset-2', 'ring-indigo-500'));
+        btn.classList.add('ring-2', 'ring-offset-2', 'ring-indigo-500');
+      });
+    });
+
+    document.getElementById('brushSize').addEventListener('input', (e) => {
+      state.brushSize = Number(e.target.value);
+    });
+
+    document.getElementById('toggleGhostBtn').addEventListener('click', () => {
+      state.ghostEnabled = !state.ghostEnabled;
+      const ghost = document.getElementById('ghostGuideSvg');
+      const btn = document.getElementById('toggleGhostBtn');
+      ghost.style.opacity = state.ghostEnabled ? '0.2' : '0';
+      btn.innerHTML = state.ghostEnabled
+        ? `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Kılavuz: Açık</span>`
+        : `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Kılavuz: Kapalı</span>`;
+      lucide.createIcons();
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', undoCanvas);
+    document.getElementById('clearBtn').addEventListener('click', clearCanvas);
+
+    document.getElementById('downloadPngBtn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `cizim-${state.currentLessonId}.png`;
+      link.href = exportCompositePng();
+      link.click();
+    });
+
+    document.getElementById('saveToJournalBtn').addEventListener('click', () => {
+      completeLessonAndSave(exportCompositePng(), 'digital');
+    });
+
+    // Paper Upload & Pixel Contrast Analysis
+    document.getElementById('paperUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        state.uploadedPaperDataUrl = dataUrl;
+        const img = new Image();
+        img.onload = () => {
+          // Sample contrast/line density on an offscreen canvas
+          const c = document.createElement('canvas');
+          c.width = 120;
+          c.height = 90;
+          const cctx = c.getContext('2d');
+          cctx.drawImage(img, 0, 0, 120, 90);
+          const pixels = cctx.getImageData(0, 0, 120, 90).data;
+          let darkCount = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const lum = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+            if (lum < 150) darkCount++;
+          }
+          const ratio = darkCount / (120 * 90);
+          let feedback = '';
+          let score = 'Harika!';
+          if (ratio < 0.02) {
+            score = 'Çok Açık';
+            feedback = 'Çizgilerin kağıtta biraz silik görünüyor. Ana hatların üzerinden 2B kalemle bir kez daha geçersen kontrast çok daha net olacaktır.';
+          } else if (ratio > 0.55) {
+            score = 'Yoğun Gölge';
+            feedback = 'Kağıtta oldukça koyu ve yoğun bir tonlama var. Işık alan bölgeleri silgiyle hafifçe açarak derinlik kazandırabilirsin.';
+          } else {
+            score = 'Dengeli Hatlar';
+            feedback = 'Çizgi kontrastın ve sayfa yerleşimin gayet dengeli görünüyor! Temel oranlar oturmuş; dilersen gölgelendirme adımıyla hacmi artırabilirsin.';
+          }
+          document.getElementById('paperPreviewImg').src = dataUrl;
+          document.getElementById('paperScoreBadge').textContent = score;
+          document.getElementById('paperFeedbackText').textContent = feedback;
+          document.getElementById('paperFeedbackArea').classList.remove('hidden');
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('savePaperToJournalBtn').addEventListener('click', () => {
+      if (!state.uploadedPaperDataUrl) return;
+      completeLessonAndSave(state.uploadedPaperDataUrl, 'paper');
+    });
+
+    // Modal close
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('journalModal').classList.add('hidden');
+      document.getElementById('journalModal').classList.remove('flex');
+    });
+    document.getElementById('journalModal').addEventListener('click', (e) => {
+      if (e.target.id === 'journalModal') {
+        document.getElementById('journalModal').classList.add('hidden');
+        document.getElementById('journalModal').classList.remove('flex');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.activeView === 'studio' && state.studioMode === 'digital') {
+        resizeCanvasPreserve();
+      }
+    });
+
+    // Init
+    loadState();
+    renderCourses();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
